@@ -1,3 +1,4 @@
+import { getPersonFieldMessage } from "@/lib/validation/person-field-messages";
 import type { ValidationError } from "./types";
 
 /**
@@ -10,19 +11,15 @@ import type { ValidationError } from "./types";
 export function getErrorMessage({ code, params }: ValidationError): string {
   switch (code) {
     case "fullName.required":
-      return "Enter the patient's full name.";
     case "fullName.tooShort":
-      return `Full name must be at least ${params?.min ?? 2} characters.`;
     case "fullName.tooLong":
-      return `Full name must be ${params?.max ?? 100} characters or fewer.`;
     case "fullName.invalidChars":
-      return "Full name can only contain letters, spaces, hyphens, apostrophes and full stops.";
     case "phone.required":
-      return "Enter a phone number.";
     case "phone.invalidChars":
-      return "Use only digits, spaces, +, -, ( and ).";
     case "phone.length":
-      return `A phone number needs between ${params?.min ?? 7} and ${params?.max ?? 15} digits.`;
+    case "email.invalid":
+      // Shared with doctors and staff: src/lib/validation/person-field-messages.ts
+      return getPersonFieldMessage({ code, params }, "patient");
     case "gender.required":
       return "Select a gender option.";
     case "dateOfBirth.required":
@@ -33,8 +30,6 @@ export function getErrorMessage({ code, params }: ValidationError): string {
       return "Date of birth cannot be in the future.";
     case "dateOfBirth.tooOld":
       return `Check the year: this would make the patient over ${params?.max ?? 130}.`;
-    case "email.invalid":
-      return "Enter a valid email address, like name@example.com.";
     default: {
       const unhandled: never = code;
       return unhandled;

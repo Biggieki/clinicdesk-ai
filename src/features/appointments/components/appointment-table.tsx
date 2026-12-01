@@ -60,7 +60,12 @@ export function AppointmentTable({ rows, settings, onEdit, onCancel, onStatusCha
                 <td role="cell" data-label="Doctor">
                   <span className="cell-stack">
                     <strong>{doctor?.fullName ?? "Unknown doctor"}</strong>
-                    {doctor && <small>{doctor.specialty}</small>}
+                    {doctor && (
+                      <small>
+                        {doctor.specialty}
+                        {doctor.status === "inactive" && " · Inactive doctor"}
+                      </small>
+                    )}
                   </span>
                 </td>
                 <td role="cell" data-label="Date">{date}</td>

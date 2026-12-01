@@ -634,3 +634,139 @@
   font-size: 13px;
   font-weight: 600;
 }
+
+/* ---------- Shared by Patients, Appointments, Doctors and Staff ---------- */
+
+/* Status pill variants (extend the dashboard's .status pill). */
+.status.active {
+  color: #0f836a;
+  background: #e5faf3;
+}
+
+.status.inactive {
+  color: #5f647c;
+  background: #eef0f6;
+}
+
+.status.inactive i {
+  background: #a3a8bd;
+}
+
+.status.on_leave {
+  color: #8a5a00;
+  background: #fff4d6;
+}
+
+.status.on_leave i {
+  background: #e0a526;
+}
+
+/* Two-line table cell: bold first line, small second line. */
+.cell-stack strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.cell-stack small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+/* Filter selects next to the search box. */
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-control {
+  inline-size: auto;
+  flex: 0 1 170px;
+}
+
+@media (max-width: 760px) {
+  .filter-group {
+      flex: 1 1 100%;
+  }
+
+  .filter-control {
+      flex: 1 1 100%;
+  }
+}
+
+/* Checkbox group (e.g. a doctor's working days). */
+.checkbox-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checkbox-group legend {
+  margin-block-end: 7px;
+  padding: 0;
+}
+
+.checkbox-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checkbox-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checkbox-option:has(input:checked) {
+  border-color: var(--focus);
+  background: #f3f1ff;
+}
+
+.checkbox-option:has(input[aria-invalid="true"]) {
+  border-color: #e0675d;
+}
+
+.checkbox-option input {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+  accent-color: var(--focus);
+}
+
+.checkbox-option input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A non-blocking warning inside a form (e.g. "this doctor still has bookings"). */
+.form-warning {
+  margin-block: 18px 0;
+  padding: 12px 14px;
+  border: 1px solid #f3d58a;
+  border-radius: 12px;
+  background: #fff8e6;
+  color: #7a4f00;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* A link styled as a secondary button (e.g. "View appointments"). */
+a.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}

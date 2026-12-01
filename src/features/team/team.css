@@ -1,0 +1,92 @@
+/*
+ * Styles shared by the Doctors and Staff pages. Everything generic (buttons,
+ * tables, forms, dialogs, search, filters, status pills, checkboxes) lives in
+ * src/components/ui/ui.css; tokens and stat cards come from src/app/globals.css.
+ */
+
+.team-stats {
+  margin-block-end: 20px;
+}
+
+.team-stat-note {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+/* Doctors get a coral avatar, staff a blue one, patients keep their purple one. */
+.doctor-avatar {
+  color: #b5473e;
+  background: #fff0ee;
+  border-radius: 12px;
+}
+
+.staff-avatar {
+  color: #3d63b8;
+  background: #edf2ff;
+  border-radius: 12px;
+}
+
+/* Long email addresses only wrap when they really don't fit. */
+.cell-email {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.cell-time {
+  white-space: nowrap;
+}
+
+.cell-number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Keep "+ Add Doctor" on one line next to the long page description. */
+.welcome-section .primary-button {
+  white-space: nowrap;
+}
+
+/* ---------- Dashboard "Care team" panels ---------- */
+
+.team-overview {
+  margin-block-start: 20px;
+}
+
+.team-pill {
+  margin-inline-start: auto;
+}
+
+.team-pill .status {
+  font-size: 10px;
+}
+
+.team-empty,
+.team-more {
+  margin: 12px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.team-departments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-departments li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 11px;
+  border-block-start: 1px solid #f0f0f5;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.team-departments strong {
+  color: var(--ink);
+}
+
+/* Dashboard links styled like the existing text buttons. */
+a.text-button {
+  text-decoration: none;
+}

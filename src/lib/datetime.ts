@@ -196,3 +196,15 @@ export function zonedTimeToUtc(date: string, time: string, timeZone: string): st
 export function addMinutes(timestamp: string, minutes: number): string {
   return new Date(Date.parse(timestamp) + minutes * 60_000).toISOString();
 }
+
+/**
+ * Formats a wall-clock time of day ("08:00", "17:30") for display, e.g.
+ * "8:00 AM" in en-US or "08:00" in tr-TR. Used for working hours, which are
+ * clock times at the clinic rather than moments, so no time zone applies.
+ */
+export function formatClockTime(clockTime: string, settings: Pick<ClinicSettings, "locale">): string {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(clockTime);
+  if (!match) return clockTime;
+  const date = new Date(Date.UTC(1970, 0, 1, Number(match[1]), Number(match[2])));
+  return normalizeSpaces(timeFormatter(settings.locale, "UTC").format(date));
+}

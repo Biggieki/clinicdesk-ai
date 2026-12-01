@@ -1,5 +1,6 @@
 import { utcToZonedParts, zonedTimeToUtc } from "@/lib/datetime";
-import { findConflict, conflictError } from "./scheduling";
+import type { Doctor } from "@/features/doctors/types";
+import { checkDoctorAvailability, findConflict, conflictError, needsAvailabilityCheck } from "./scheduling";
 import {
   BLOCKING_STATUSES,
   DURATION_OPTIONS,
@@ -32,10 +33,26 @@ export interface AppointmentFormContext {
   editingId?: string;
   /** Set when editing: an unchanged start time is not rejected for being in the past. */
   originalStartsAt?: string;
+  /**
+   * This clinic's doctors (including inactive ones). When given, the booking
+   * must also respect the doctor's status, leave, working days and hours
+   * (see checkDoctorAvailability). Leaving it out skips that check.
+   */
+  doctors?: readonly Doctor[];
+  /** Set when editing: the doctor and length before the edit, so unchanged bookings aren't re-checked. */
+  originalDoctorId?: string;
+  originalDurationMinutes?: number;
 }
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/; // real 24-hour times only
+
+/** Which form field an error code belongs to: "date.notWorkingDay" -> "date". */
+export function fieldForCode(code: AppointmentError["code"]): keyof AppointmentFormValues {
+  if (code === "slot.conflict") return "time";
+  const field = code.split(".")[0];
+  return field === "appointment" ? "date" : (field as keyof AppointmentFormValues);
+}
 
 /**
  * Validates the booking form and converts it to storable data.
@@ -97,8 +114,27 @@ export function parseAppointmentForm(
     }
   }
 
+  // Doctor availability: only when the rest is valid and the booking is new or moved.
+  const doctor = ctx.doctors?.find((d) => d.id === values.doctorId);
+  if (startsAt !== null && doctor && !errors.doctorId && !errors.durationMinutes && !errors.date && !errors.time) {
+    const previous =
+      ctx.editingId !== undefined && ctx.originalStartsAt !== undefined
+        ? {
+            doctorId: ctx.originalDoctorId ?? values.doctorId,
+            startsAt: ctx.originalStartsAt,
+            durationMinutes: ctx.originalDurationMinutes ?? duration,
+            status: ctx.status,
+          }
+        : undefined;
+    if (needsAvailabilityCheck({ doctorId: values.doctorId, startsAt, durationMinutes: duration, status: ctx.status }, previous)) {
+      const problem = checkDoctorAvailability(doctor, { startsAt, durationMinutes: duration }, ctx.timeZone);
+      if (problem) set(fieldForCode(problem.code), problem);
+    }
+  }
+
   // Double-booking: only when the rest is valid, and only for statuses that occupy time.
   if (
+    !errors.time &&
     startsAt !== null &&
     !errors.doctorId &&
     !errors.durationMinutes &&

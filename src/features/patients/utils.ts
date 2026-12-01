@@ -1,3 +1,4 @@
+import { matchesSearch } from "@/lib/search";
 import type { Patient, PatientFormValues } from "./types";
 
 /** Prefix of the human-friendly Patient ID. Will become a per-clinic setting. */
@@ -53,8 +54,6 @@ export function nextPatientNumber(clinicPatients: readonly Patient[]): string {
 // Search and form helpers
 // ---------------------------------------------------------------------------
 
-const digitsOnly = (value: string) => value.replace(/\D/g, "");
-
 /**
  * Search by name, phone number or Patient ID.
  *
@@ -62,19 +61,10 @@ const digitsOnly = (value: string) => value.replace(/\D/g, "");
  * text ("ahm", "mohamed ahmed", "cd-1006") or the phone's digits, ignoring
  * spaces, dashes and brackets, so "5550108" finds "+000 555 0108".
  * The internal opaque `id` is deliberately not searchable.
+ * The matching rule is shared with doctors and staff (src/lib/search.ts).
  */
 export function matchesQuery(patient: Patient, query: string): boolean {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return true;
-
-  const text = `${patient.fullName} ${patient.patientNumber}`.toLowerCase();
-  const phoneDigits = digitsOnly(patient.phone);
-
-  return words.every((word) => {
-    if (text.includes(word)) return true;
-    const wordDigits = digitsOnly(word);
-    return wordDigits.length > 0 && phoneDigits.includes(wordDigits);
-  });
+  return matchesSearch(query, [patient.fullName, patient.patientNumber], [patient.phone]);
 }
 
 /** Drops system-assigned fields to get editable form state. */
