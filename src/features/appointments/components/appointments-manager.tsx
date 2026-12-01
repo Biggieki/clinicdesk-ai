@@ -72,6 +72,21 @@ export function AppointmentsManager({ clinic }: { clinic: Clinic }) {
     (target?.isConnected ? target : newButtonRef.current)?.focus();
   }, [formState]);
 
+  // The dashboard's "New appointment" link opens this page as /appointments?new=1.
+  // Open the create form once, then drop the flag from the URL so a reload
+  // doesn't reopen it.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("new") !== "1") return;
+    params.delete("new");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+    // Reading the URL is a one-time sync with the browser after the page loads,
+    // which is what an effect is for; the server render can't know the URL here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setFormState({ mode: "create" });
+  }, []);
+
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), NOTICE_DURATION_MS);
