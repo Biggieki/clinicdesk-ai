@@ -94,6 +94,43 @@ Update this file whenever a decision changes. Do not rely on chat history.
   **Real system:** archive (soft-delete) patients with history, keep an audit log, and
   restrict hard deletion with a foreign key. Retention law usually requires it.
 
+## Doctors and staff (Milestone 4)
+
+### Data
+- Doctors and staff live in the same demo store as patients and appointments
+  (`allDoctors`, `allStaff` in `src/lib/demo-store/demo-data-provider.tsx`).
+- Hooks: `useDoctors` (read-only list, all statuses, used by Appointments and the dashboard),
+  `useManageDoctors` (the /doctors page), `useStaff` (the /staff page).
+- A doctor has: name, specialisation, email, phone, licence number, optional qualifications and
+  years of experience, working days, working hours (wall-clock "HH:mm" at the clinic),
+  availability (`available` / `on_leave`) and record status (`active` / `inactive`).
+- Email and licence number are unique per clinic (licence compared without case, spaces or
+  separators). Staff email is unique per clinic. **Database phase:** unique indexes.
+- The five Milestone 3 doctor IDs are unchanged, so every sample appointment still points at
+  the right doctor.
+
+### Booking rules (src/features/appointments/scheduling.ts, `checkDoctorAvailability`)
+- A new upcoming booking needs a doctor who is **active**, **not on leave**, working on that
+  **day**, and whose **working hours contain the whole appointment** (start and end).
+- The rule runs when a booking is created, moved, given another doctor, given another length,
+  or brought back from cancelled / no-show. It does **not** run for confirming, completing,
+  marking no-show, or editing only the reason, so deactivating a doctor never blocks work on
+  existing appointments or rewrites history.
+- The double-booking rule is unchanged.
+
+### Removing doctors and staff
+- A doctor with **any** appointment (any status) cannot be deleted, only deactivated.
+  Deactivating keeps every appointment as it is and warns about upcoming ones, which staff
+  reschedule with another doctor or cancel. A doctor with no appointments can be deleted.
+  **Database phase:** foreign key `appointments.doctor_id` with `ON DELETE RESTRICT`.
+- Staff are not referenced by other records, so they can be deleted (after a confirmation that
+  suggests Inactive instead) or set to Active / On leave / Inactive.
+
+### Tests
+- `npm test` runs the vitest suite in `tests/` (dev-only dependencies: vitest, jsdom,
+  Testing Library). It includes the Milestone 3 suites unchanged.
+
 ## Current phase
-Milestone 3: Appointments (demo data only). **Not yet built**: authentication, billing,
-database and migrations, AI features, plan enforcement, translations, doctor management.
+Milestone 4: Doctors and staff (demo data only). **Not yet built**: authentication, billing,
+database and migrations, AI features, plan enforcement, translations, staff roles/permissions,
+doctor schedules with breaks or per-day hours.

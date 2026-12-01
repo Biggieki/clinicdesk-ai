@@ -1,5 +1,7 @@
 import type { ClinicSettings } from "@/lib/tenant/current-clinic";
-import { formatTime, formatTimestamp } from "@/lib/datetime";
+import { formatClockTime, formatTime, formatTimestamp } from "@/lib/datetime";
+import { WEEKDAY_LABELS } from "@/features/doctors/types";
+import { formatWorkingDays } from "@/features/doctors/utils";
 import type { AppointmentError } from "./types";
 
 /**
@@ -20,18 +22,33 @@ export function getAppointmentErrorMessage(
       return "Select a doctor.";
     case "doctorId.notFound":
       return "This doctor is not available. Choose another doctor.";
+    case "doctorId.inactive":
+      return "This doctor is inactive and can't take new appointments. Choose another doctor.";
+    case "doctorId.onLeave":
+      return "This doctor is on leave and can't take new appointments right now. Choose another doctor.";
     case "date.required":
       return "Choose a date.";
     case "date.invalid":
       return "Enter a valid date.";
     case "date.past":
       return "Choose a date and time in the future.";
+    case "date.notWorkingDay": {
+      const day = params?.day ? `on ${WEEKDAY_LABELS[params.day]}s` : "on this day";
+      const days = params?.workingDays ? ` Working days: ${formatWorkingDays(params.workingDays)}.` : "";
+      return `This doctor doesn't work ${day}.${days} Choose another date or doctor.`;
+    }
     case "time.required":
       return "Choose a time.";
     case "time.invalid":
       return "Enter a valid time.";
     case "time.nonexistent":
       return "That time does not exist on this date because of a clock change. Choose another time.";
+    case "time.outsideWorkingHours": {
+      if (!params?.workStart || !params.workEnd) return "This is outside the doctor's working hours. Choose another time.";
+      const from = formatClockTime(params.workStart, settings);
+      const to = formatClockTime(params.workEnd, settings);
+      return `This is outside the doctor's working hours (${from} to ${to}). The whole appointment must fit inside them.`;
+    }
     case "durationMinutes.invalid":
       return "Choose a duration.";
     case "reason.tooLong":

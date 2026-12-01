@@ -60,50 +60,20 @@
 }
 
 /* ---------- Table cells ---------- */
-
-.cell-stack strong {
-  display: block;
-  color: var(--ink);
-  font-size: 13px;
-}
-
-.cell-stack small {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 11px;
-}
+/* .cell-stack is shared: see src/components/ui/ui.css */
 
 .cell-time {
   white-space: nowrap;
 }
 
 /* ---------- Filters ---------- */
-
-.filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.filter-control {
-  inline-size: auto;
-  flex: 0 1 170px;
-}
+/* .filter-group and .filter-control are shared: see src/components/ui/ui.css */
 
 .btn-secondary {
   min-block-size: 44px;
 }
 
 @media (max-width: 760px) {
-  .filter-group {
-    flex: 1 1 100%;
-  }
-
-  .filter-control {
-    flex: 1 1 100%;
-  }
-
   .status-select {
     font-size: 16px; /* stops iOS Safari zooming the page on focus */
     min-block-size: 40px;

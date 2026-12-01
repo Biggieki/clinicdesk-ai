@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, type ChangeEvent, type FormEvent, type KeyboardEvent } from "react";
 import { SelectField, TextField } from "@/components/ui/form-fields";
 import type { Doctor } from "@/features/doctors/types";
+import { doctorStateLabel, formatSchedule } from "@/features/doctors/utils";
 import type { Patient } from "@/features/patients/types";
 import type { ClinicSettings } from "@/lib/tenant/current-clinic";
 import {
@@ -16,7 +17,8 @@ import {
   type AppointmentFormValues,
   type AppointmentStatus,
 } from "../types";
-import { parseAppointmentForm, type AppointmentFormContext } from "../validation";
+import { isBookable } from "../scheduling";
+import { fieldForCode, parseAppointmentForm, type AppointmentFormContext } from "../validation";
 import { getAppointmentErrorMessage } from "../validation-messages";
 
 interface AppointmentFormProps {
@@ -24,6 +26,7 @@ interface AppointmentFormProps {
   /** Starting values. "Reset" returns the form to exactly these. */
   initialValues: AppointmentFormValues;
   patients: readonly Patient[];
+  /** ALL of the clinic's doctors, including inactive ones (an old booking may point at one). */
   doctors: readonly Doctor[];
   /** This clinic's appointments, for the double-booking check. */
   appointments: readonly Appointment[];
@@ -50,13 +53,15 @@ const DURATION_SELECT_OPTIONS = DURATION_OPTIONS.map((minutes) => ({
   label: `${minutes} minutes`,
 }));
 
-/** Which field a data-layer error belongs to. */
+/** Which field a data-layer error belongs to (null = show it in the banner only). */
 function fieldForError(error: AppointmentError): keyof AppointmentFormValues | null {
-  if (error.code === "slot.conflict") return "time";
-  if (error.code.startsWith("patientId")) return "patientId";
-  if (error.code.startsWith("doctorId")) return "doctorId";
-  return null;
+  return error.code === "appointment.notFound" ? null : fieldForCode(error.code);
 }
+
+/** Codes meaning "this doctor can't take this booking", named in the banner like a clash. */
+const AVAILABILITY_CODES: ReadonlyArray<AppointmentError["code"]> = [
+  "doctorId.inactive", "doctorId.onLeave", "date.notWorkingDay", "time.outsideWorkingHours",
+];
 
 /**
  * One form for booking and editing an appointment.
@@ -77,7 +82,23 @@ export function AppointmentForm({
   const patientOptions = [...patients]
     .sort((a, b) => a.fullName.localeCompare(b.fullName))
     .map((patient) => ({ value: patient.id, label: `${patient.fullName} (${patient.patientNumber})` }));
-  const doctorOptions = doctors.map((doctor) => ({ value: doctor.id, label: `${doctor.fullName} · ${doctor.specialty}` }));
+  // Only bookable doctors can be picked. Doctors on leave are listed but disabled, so staff
+  // can see why they're missing. Inactive doctors are hidden, except the one an
+  // existing booking already has (otherwise the field would look empty).
+  const doctorOptions = doctors
+    .filter((doctor) => doctor.status === "active" || doctor.id === editing?.doctorId)
+    .map((doctor) => {
+      const state = doctorStateLabel(doctor);
+      return {
+        value: doctor.id,
+        label: `${doctor.fullName} · ${doctor.specialty}${state ? ` (${state})` : ""}`,
+        disabled: !isBookable(doctor) && doctor.id !== editing?.doctorId,
+      };
+    });
+  const selectedDoctor = doctors.find((doctor) => doctor.id === values.doctorId);
+  const doctorHint = selectedDoctor
+    ? `Works ${formatSchedule(selectedDoctor, settings)}.`
+    : undefined;
 
   /** Built inside event handlers only, so "now" is read at the moment of the click. */
   function validate(next: AppointmentFormValues) {
@@ -90,6 +111,9 @@ export function AppointmentForm({
       status,
       editingId: editing?.id,
       originalStartsAt: editing?.startsAt,
+      doctors,
+      originalDoctorId: editing?.doctorId,
+      originalDurationMinutes: editing?.durationMinutes,
     };
     return parseAppointmentForm(next, ctx);
   }
@@ -102,9 +126,25 @@ export function AppointmentForm({
     const fresh: AppointmentFormErrors = result.success ? {} : result.errors;
     if (submitAttempted) {
       setErrors(fresh);
-    } else if (errors[field] || (errors.time && SCHEDULE_FIELDS.includes(field))) {
+    } else {
       // Re-check this field, and the time field too: "doctor is busy" depends on all of them.
-      setErrors((current) => ({ ...current, [field]: fresh[field], time: fresh.time }));
+      const recheckTime = Boolean(errors[field] || (errors.time && SCHEDULE_FIELDS.includes(field)));
+      // "Doesn't work on this day" / "is on leave" also depend on the other schedule
+      // fields, so doctor, date and time errors that are already showing are refreshed too.
+      const refreshShown = SCHEDULE_FIELDS.includes(field) && Boolean(errors.doctorId || errors.date || errors.time);
+      if (recheckTime || refreshShown) {
+        setErrors((current) => {
+          const next: AppointmentFormErrors = { ...current };
+          if (recheckTime) {
+            next[field] = fresh[field];
+            next.time = fresh.time;
+          }
+          for (const shown of ["doctorId", "date", "time"] as const) {
+            if (current[shown]) next[shown] = fresh[shown];
+          }
+          return next;
+        });
+      }
     }
   }
 
@@ -166,6 +206,7 @@ export function AppointmentForm({
 
   const errorCount = Object.values(errors).filter(Boolean).length;
   const hasConflict = Object.values(errors).some((error) => error?.code === "slot.conflict");
+  const unavailable = Object.values(errors).some((error) => error && AVAILABILITY_CODES.includes(error.code));
   const title = mode === "create" ? "New appointment" : "Edit appointment";
 
   return (
@@ -192,6 +233,7 @@ export function AppointmentForm({
             Please correct the {errorCount} highlighted {errorCount === 1 ? "field" : "fields"} below.
             {/* A clash is the one error the person can't spot by looking at their own input, so name it here too. */}
             {hasConflict && " This doctor already has an appointment during this time. See the Time field."}
+            {!hasConflict && unavailable && " The selected doctor can't take this booking. The highlighted field explains why."}
           </div>
         )}
 
@@ -200,7 +242,7 @@ export function AppointmentForm({
             <SelectField label="Patient" required autoFocus placeholder="Select a patient…" options={patientOptions} {...bind("patientId")} />
           </div>
           <div className="form-span-2">
-            <SelectField label="Doctor" required placeholder="Select a doctor…" options={doctorOptions} {...bind("doctorId")} />
+            <SelectField label="Doctor" required placeholder="Select a doctor…" options={doctorOptions} hint={doctorHint} {...bind("doctorId")} />
           </div>
           <TextField label="Date" required type="date" {...bind("date")} />
           <TextField label="Time" required type="time" step={300} {...bind("time")} />

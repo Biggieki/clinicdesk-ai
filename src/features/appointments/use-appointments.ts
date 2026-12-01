@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react";
 import { useDemoData } from "@/lib/demo-store/demo-data-provider";
 import { createId } from "@/lib/ids";
-import { conflictError, findConflict } from "./scheduling";
+import { getCurrentClinic } from "@/lib/tenant/current-clinic";
+import { checkDoctorAvailability, conflictError, findConflict, needsAvailabilityCheck } from "./scheduling";
 import {
   BLOCKING_STATUSES,
   type Appointment,
@@ -23,13 +24,23 @@ export type AppointmentResult =
  * The hook is the data layer, so it enforces the rules a database would
  * (the same way a foreign key or an exclusion constraint does):
  *   * the patient and doctor must exist in this clinic;
+ *   * an upcoming booking needs a doctor who is active, not on leave, and
+ *     working at that time (checked when it is new, moved, given another
+ *     doctor, or un-cancelled; history is never re-checked);
  *   * an active appointment may not overlap another active one of the same doctor.
  * Every write returns a result instead of throwing. Clinic scoping here is NOT
  * security: real isolation is Row Level Security in the database.
  *
  * Database phase: this hook is the one place that changes (state -> Supabase calls).
  */
-export function useAppointments(clinicId: string) {
+export function useAppointments(
+  clinicId: string,
+  /**
+   * The clinic's IANA time zone: working hours are wall-clock times there.
+   * Defaults to the current clinic's; the database phase will read it from the clinic record.
+   */
+  timeZone: string = getCurrentClinic().settings.timeZone,
+) {
   const { allAppointments, setAllAppointments, allPatients, allDoctors } = useDemoData();
 
   const appointments = useMemo(
@@ -40,14 +51,20 @@ export function useAppointments(clinicId: string) {
     [allAppointments, clinicId],
   );
 
-  /** Existence + double-booking checks shared by every write. */
+  /** Existence, doctor-availability and double-booking checks shared by every write. */
   const check = useCallback(
-    (details: AppointmentDetails, status: AppointmentStatus, ignoreId?: string): AppointmentError | null => {
+    (details: AppointmentDetails, status: AppointmentStatus, previous?: Appointment): AppointmentError | null => {
+      const ignoreId = previous?.id;
       if (!allPatients.some((p) => p.id === details.patientId && p.clinicId === clinicId)) {
         return { code: "patientId.notFound" };
       }
-      if (!allDoctors.some((d) => d.id === details.doctorId && d.clinicId === clinicId)) {
+      const doctor = allDoctors.find((d) => d.id === details.doctorId && d.clinicId === clinicId);
+      if (!doctor) {
         return { code: "doctorId.notFound" };
+      }
+      if (needsAvailabilityCheck({ ...details, status }, previous)) {
+        const problem = checkDoctorAvailability(doctor, details, timeZone);
+        if (problem) return problem;
       }
       if (BLOCKING_STATUSES.includes(status)) {
         const conflict = findConflict(appointments, details, ignoreId);
@@ -55,7 +72,7 @@ export function useAppointments(clinicId: string) {
       }
       return null;
     },
-    [allPatients, allDoctors, appointments, clinicId],
+    [allPatients, allDoctors, appointments, clinicId, timeZone],
   );
 
   const addAppointment = useCallback(
@@ -79,7 +96,7 @@ export function useAppointments(clinicId: string) {
     (id: string, details: AppointmentDetails): AppointmentResult => {
       const existing = appointments.find((appointment) => appointment.id === id);
       if (!existing) return { ok: false, error: { code: "appointment.notFound" } };
-      const error = check(details, existing.status, id);
+      const error = check(details, existing.status, existing);
       if (error) return { ok: false, error };
       const updated: Appointment = { ...existing, ...details };
       setAllAppointments((current) =>
@@ -97,7 +114,7 @@ export function useAppointments(clinicId: string) {
     (id: string, status: AppointmentStatus): AppointmentResult => {
       const existing = appointments.find((appointment) => appointment.id === id);
       if (!existing) return { ok: false, error: { code: "appointment.notFound" } };
-      const error = check(existing, status, id);
+      const error = check(existing, status, existing);
       if (error) return { ok: false, error };
       const updated: Appointment = { ...existing, status };
       setAllAppointments((current) =>

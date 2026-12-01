@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell/app-shell";
+import { AvailableDoctorsCount, DashboardTeamPanel } from "@/features/team/components/dashboard-team";
+import "@/components/ui/ui.css";
+import "@/features/team/team.css";
 
 const stats = [
   { label: "Total Patients", value: "1,284", change: "+12.5%", icon: "♙", tone: "mint" },
   { label: "Appointments", value: "42", change: "Today", icon: "▦", tone: "purple" },
-  { label: "Available Doctors", value: "12", change: "On duty", icon: "✚", tone: "coral" },
+  // The value of this card is live: see <AvailableDoctorsCount /> below.
+  { label: "Available Doctors", value: "", change: "Can be booked", icon: "✚", tone: "coral" },
   { label: "Pending Reports", value: "08", change: "Needs review", icon: "▤", tone: "blue" },
 ];
 
@@ -34,7 +38,9 @@ export default function Home() {
               <span>{stat.label}</span>
               <div className="stat-icon">{stat.icon}</div>
             </div>
-            <div className="stat-value">{stat.value}</div>
+            <div className="stat-value">
+              {stat.label === "Available Doctors" ? <AvailableDoctorsCount /> : stat.value}
+            </div>
             <div className="stat-bottom">
               <span className="stat-change">↗ {stat.change}</span>
               <span className="stat-period">vs. last period</span>
@@ -52,7 +58,7 @@ export default function Home() {
               <h3>Today&apos;s appointments</h3>
               <p className="panel-subtitle">Manage your upcoming patient visits.</p>
             </div>
-            <button className="text-button">View schedule ↗</button>
+            <Link href="/appointments" className="text-button">View schedule ↗</Link>
           </div>
 
           <div className="appointment-list">
@@ -97,13 +103,15 @@ export default function Home() {
         </article>
       </section>
 
+      <DashboardTeamPanel />
+
       <section className="panel recent-panel">
         <div className="panel-heading">
           <div>
             <p className="eyebrow">PATIENT DIRECTORY</p>
             <h3>Recently registered</h3>
           </div>
-          <button className="text-button">All patients ↗</button>
+          <Link href="/patients" className="text-button">All patients ↗</Link>
         </div>
         <div className="recent-list">
           {appointments.slice(0, 3).map((patient) => (

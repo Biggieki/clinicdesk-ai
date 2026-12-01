@@ -1,3 +1,5 @@
+import type { Weekday } from "@/features/doctors/types";
+
 export const APPOINTMENT_STATUSES = ["scheduled", "confirmed", "completed", "no_show", "cancelled"] as const;
 export type AppointmentStatus = (typeof APPOINTMENT_STATUSES)[number];
 
@@ -15,6 +17,14 @@ export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
  * counts: the doctor really was busy then.
  */
 export const BLOCKING_STATUSES: readonly AppointmentStatus[] = ["scheduled", "confirmed", "completed"];
+
+/**
+ * Statuses of an appointment that is still going to happen. Only these need a
+ * doctor who is active, not on leave and working at that time. Completed,
+ * no-show and cancelled appointments are history and are never re-checked,
+ * so deactivating a doctor can't break them.
+ */
+export const UPCOMING_STATUSES: readonly AppointmentStatus[] = ["scheduled", "confirmed"];
 
 export const DURATION_OPTIONS = [15, 30, 45, 60, 90] as const;
 
@@ -76,12 +86,16 @@ export type AppointmentErrorCode =
   | "patientId.notFound"
   | "doctorId.required"
   | "doctorId.notFound"
+  | "doctorId.inactive"
+  | "doctorId.onLeave"
   | "date.required"
   | "date.invalid"
   | "date.past"
+  | "date.notWorkingDay"
   | "time.required"
   | "time.invalid"
   | "time.nonexistent"
+  | "time.outsideWorkingHours"
   | "durationMinutes.invalid"
   | "reason.tooLong"
   | "slot.conflict"
@@ -94,6 +108,12 @@ export interface AppointmentError {
     /** For slot.conflict: the existing appointment that is in the way (UTC timestamps). */
     conflictStartsAt?: string;
     conflictEndsAt?: string;
+    /** For date.notWorkingDay: the day that was chosen and the days the doctor works. */
+    day?: Weekday;
+    workingDays?: readonly Weekday[];
+    /** For time.outsideWorkingHours: the doctor's hours, wall-clock "HH:mm" at the clinic. */
+    workStart?: string;
+    workEnd?: string;
   };
 }
 

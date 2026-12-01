@@ -49,7 +49,7 @@ const NOTICE_DURATION_MS = 6000;
  */
 export function AppointmentsManager({ clinic }: { clinic: Clinic }) {
   const { settings } = clinic;
-  const { appointments, addAppointment, updateAppointment, changeStatus } = useAppointments(clinic.id);
+  const { appointments, addAppointment, updateAppointment, changeStatus } = useAppointments(clinic.id, settings.timeZone);
   const { patients } = usePatients(clinic.id);
   const doctors = useDoctors(clinic.id);
 
@@ -72,19 +72,25 @@ export function AppointmentsManager({ clinic }: { clinic: Clinic }) {
     (target?.isConnected ? target : newButtonRef.current)?.focus();
   }, [formState]);
 
-  // The dashboard's "New appointment" link opens this page as /appointments?new=1.
-  // Open the create form once, then drop the flag from the URL so a reload
-  // doesn't reopen it.
+  // Links from other pages open this one with a flag in the URL:
+  //   /appointments?new=1         (dashboard "New appointment"): open the create form;
+  //   /appointments?doctor=<id>   (a doctor's profile): show only that doctor's appointments.
+  // Apply them once, then drop them from the URL so a reload doesn't reapply them.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    if (params.get("new") !== "1") return;
+    const openNew = params.get("new") === "1";
+    const doctorId = params.get("doctor");
+    if (!openNew && doctorId === null) return;
     params.delete("new");
+    params.delete("doctor");
     const query = params.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
     // Reading the URL is a one-time sync with the browser after the page loads,
     // which is what an effect is for; the server render can't know the URL here.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFormState({ mode: "create" });
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (openNew) setFormState({ mode: "create" });
+    if (doctorId) setFilters({ ...NO_FILTERS, doctorId });
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
@@ -275,7 +281,9 @@ export function AppointmentsManager({ clinic }: { clinic: Clinic }) {
             >
               <option value="all">All doctors</option>
               {doctors.map((doctor) => (
-                <option key={doctor.id} value={doctor.id}>{doctor.fullName}</option>
+                <option key={doctor.id} value={doctor.id}>
+                  {doctor.fullName}{doctor.status === "inactive" ? " (inactive)" : ""}
+                </option>
               ))}
             </select>
 

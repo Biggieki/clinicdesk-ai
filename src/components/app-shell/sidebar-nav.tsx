@@ -15,7 +15,8 @@ const NAV_ITEMS: NavItem[] = [
   { icon: "◈", label: "Overview", href: "/" },
   { icon: "♙", label: "Patients", href: "/patients" },
   { icon: "▦", label: "Appointments", href: "/appointments", count: 4 },
-  { icon: "✚", label: "Doctors" },
+  { icon: "✚", label: "Doctors", href: "/doctors" },
+  { icon: "◎", label: "Staff", href: "/staff" },
   { icon: "▤", label: "Medical Records" },
   { icon: "▧", label: "Analytics" },
 ];

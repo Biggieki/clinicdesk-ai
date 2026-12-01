@@ -22,18 +22,4 @@
   white-space: nowrap;
 }
 
-/* Status variants (extend the dashboard's .status pill) */
-
-.status.active {
-  color: #0f836a;
-  background: #e5faf3;
-}
-
-.status.inactive {
-  color: #5f647c;
-  background: #eef0f6;
-}
-
-.status.inactive i {
-  background: #a3a8bd;
-}
+/* Status pill colours (.status.active / .status.inactive) are shared: see src/components/ui/ui.css */
