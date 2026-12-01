@@ -5,9 +5,9 @@ import type { Clinic } from "@/lib/tenant/current-clinic";
 import { usePatients } from "../use-patients";
 import { EMPTY_PATIENT_FORM, type Patient, type PatientInput } from "../types";
 import { matchesQuery, patientToFormValues } from "../utils";
-import { ConfirmDialog } from "./confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailsDialog } from "./details-dialog";
-import { NoticeBanner } from "./notice-banner";
+import { NoticeBanner } from "@/components/ui/notice-banner";
 import { PatientForm } from "./patient-form";
 import { PatientTable } from "./patient-table";
 
@@ -30,7 +30,7 @@ const NOTICE_DURATION_MS = 6000;
  * Patient data itself comes from the usePatients() hook.
  */
 export function PatientsManager({ clinic }: { clinic: Clinic }) {
-  const { patients, addPatient, updatePatient, deletePatient } = usePatients(clinic.id);
+  const { patients, addPatient, updatePatient, deletePatient, appointmentCountFor } = usePatients(clinic.id);
 
   const [query, setQuery] = useState("");
   const [formState, setFormState] = useState<FormState>(null);
@@ -66,6 +66,7 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
   const hasQuery = query.trim().length > 0;
   const viewing = patients.find((patient) => patient.id === viewingId) ?? null;
   const deleting = patients.find((patient) => patient.id === deletingId) ?? null;
+  const deletingAppointmentCount = deleting ? appointmentCountFor(deleting.id) : 0;
   const editing =
     formState?.mode === "edit"
       ? patients.find((patient) => patient.id === formState.patientId) ?? null
@@ -99,9 +100,15 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
 
   function confirmDelete() {
     if (!deleting) return;
+    const appointmentCount = appointmentCountFor(deleting.id);
     deletePatient(deleting.id);
     if (formState?.mode === "edit" && formState.patientId === deleting.id) closeForm();
-    announce(`${deleting.fullName} (${deleting.patientNumber}) was deleted.`);
+    announce(
+      `${deleting.fullName} (${deleting.patientNumber}) was deleted` +
+        (appointmentCount > 0
+          ? `, along with ${appointmentCount} ${appointmentCount === 1 ? "appointment" : "appointments"}.`
+          : "."),
+    );
     setDeletingId(null);
   }
 
@@ -156,7 +163,7 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
       </section>
 
       <section className="panel">
-        <div className="patient-toolbar">
+        <div className="list-toolbar">
           <div className="search-field">
             <label htmlFor="patient-search" className="visually-hidden">
               Search patients by name or phone number
@@ -219,6 +226,12 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
           <strong>{deleting?.fullName}</strong>
           {deleting ? ` (${deleting.patientNumber})` : ""} will be removed from the list. This cannot be undone.
         </p>
+        {deletingAppointmentCount > 0 && (
+          <p className="dialog-warning">
+            This will also delete {deletingAppointmentCount}{" "}
+            {deletingAppointmentCount === 1 ? "appointment" : "appointments"} booked for this patient.
+          </p>
+        )}
         <p className="dialog-note">Demo data: reloading the page restores the sample patients.</p>
       </ConfirmDialog>
     </>

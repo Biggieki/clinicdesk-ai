@@ -14,7 +14,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { icon: "◈", label: "Overview", href: "/" },
   { icon: "♙", label: "Patients", href: "/patients" },
-  { icon: "▦", label: "Appointments", count: 4 },
+  { icon: "▦", label: "Appointments", href: "/appointments", count: 4 },
   { icon: "✚", label: "Doctors" },
   { icon: "▤", label: "Medical Records" },
   { icon: "▧", label: "Analytics" },
