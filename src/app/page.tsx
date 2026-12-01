@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AppShell } from "@/components/app-shell/app-shell";
 
 const stats = [
@@ -23,7 +24,7 @@ export default function Home() {
           <h2>Your clinic, <span>in focus.</span></h2>
           <p className="welcome-subtitle">Here&apos;s what is happening across your clinic today.</p>
         </div>
-        <button className="primary-button">＋ <span>New appointment</span></button>
+        <Link href="/appointments?new=1" className="primary-button">＋ <span>New appointment</span></Link>
       </section>
 
       <section className="stats-grid">

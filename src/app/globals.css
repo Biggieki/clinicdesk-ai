@@ -400,6 +400,12 @@ button {
   transition: .25s ease;
 }
 
+/* Lets a link (e.g. the dashboard's "New appointment") look exactly like the button. */
+a.primary-button {
+  display: inline-block;
+  text-decoration: none;
+}
+
 .primary-button:hover {
   background: #27bfa5;
   color: #10192a;
