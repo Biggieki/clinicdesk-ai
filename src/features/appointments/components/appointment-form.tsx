@@ -165,6 +165,7 @@ export function AppointmentForm({
   });
 
   const errorCount = Object.values(errors).filter(Boolean).length;
+  const hasConflict = Object.values(errors).some((error) => error?.code === "slot.conflict");
   const title = mode === "create" ? "New appointment" : "Edit appointment";
 
   return (
@@ -189,6 +190,8 @@ export function AppointmentForm({
         {submitAttempted && errorCount > 0 && (
           <div className="form-alert" role="alert">
             Please correct the {errorCount} highlighted {errorCount === 1 ? "field" : "fields"} below.
+            {/* A clash is the one error the person can't spot by looking at their own input, so name it here too. */}
+            {hasConflict && " This doctor already has an appointment during this time. See the Time field."}
           </div>
         )}
 
