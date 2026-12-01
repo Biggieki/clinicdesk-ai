@@ -37,13 +37,12 @@ export function getAppointmentErrorMessage(
     case "reason.tooLong":
       return `Reason must be ${params?.max ?? 200} characters or fewer.`;
     case "slot.conflict": {
-      if (!params?.conflictStartsAt || !params.conflictEndsAt) {
-        return "This doctor already has an appointment at that time.";
-      }
+      const headline = "This doctor already has an appointment during this time.";
+      if (!params?.conflictStartsAt || !params.conflictEndsAt) return headline;
       const day = formatTimestamp(params.conflictStartsAt, settings);
       const from = formatTime(params.conflictStartsAt, settings);
       const to = formatTime(params.conflictEndsAt, settings);
-      return `This doctor already has an appointment from ${from} to ${to} on ${day}. Choose another time or doctor.`;
+      return `${headline} The existing booking runs from ${from} to ${to} on ${day}. Choose another time or doctor.`;
     }
     case "appointment.notFound":
       return "This appointment no longer exists.";
