@@ -1,0 +1,111 @@
+/*
+ * Appointment-specific styles. Everything generic (buttons, tables, forms,
+ * dialogs, search, notices) lives in src/components/ui/ui.css, and the
+ * tokens and stat cards come from src/app/globals.css.
+ */
+
+.appointments-stats {
+  margin-block-end: 20px;
+}
+
+.appointments-stat-note {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+/* ---------- Status colours ---------- */
+/* Same hues as the dashboard's status pills, a shade darker so small text meets WCAG AA. */
+
+.appt-scheduled {
+  color: #4b42b5;
+  background: #eeeaff;
+}
+
+.appt-confirmed {
+  color: #0f836a;
+  background: #e5faf3;
+}
+
+.appt-completed {
+  color: #4f566f;
+  background: #eef0f6;
+}
+
+.appt-no_show {
+  color: #8a5a00;
+  background: #fff4d6;
+}
+
+.appt-cancelled {
+  color: #b8382e;
+  background: #fff0ee;
+}
+
+/* The status control IS the pill: a native <select>, so it works with keyboard and screen readers. */
+.status-select {
+  min-block-size: 32px;
+  max-inline-size: 100%;
+  padding-block: 0;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status-select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Table cells ---------- */
+
+.cell-stack strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.cell-stack small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.cell-time {
+  white-space: nowrap;
+}
+
+/* ---------- Filters ---------- */
+
+.filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.filter-control {
+  inline-size: auto;
+  flex: 0 1 170px;
+}
+
+.btn-secondary {
+  min-block-size: 44px;
+}
+
+@media (max-width: 760px) {
+  .filter-group {
+    flex: 1 1 100%;
+  }
+
+  .filter-control {
+    flex: 1 1 100%;
+  }
+
+  .status-select {
+    font-size: 16px; /* stops iOS Safari zooming the page on focus */
+    min-block-size: 40px;
+  }
+}

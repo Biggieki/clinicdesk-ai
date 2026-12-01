@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { ClinicSettings } from "@/lib/tenant/current-clinic";
 import { GENDER_LABELS, type Patient } from "../types";
 import { calculateAge, formatDate, formatTimestamp, todayInTimeZone } from "../utils";
-import { Dialog } from "./dialog";
+import { Dialog } from "@/components/ui/dialog";
 import { StatusBadge } from "./status-badge";
 
 function Detail({ label, children }: { label: string; children?: ReactNode }) {

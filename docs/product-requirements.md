@@ -64,6 +64,36 @@ Update this file whenever a decision changes. Do not rely on chat history.
 - Plan limits for Starter, Professional and Enterprise.
 - Localization library and rollout (planned as its own task before Appointments).
 
+## Appointments and the demo store (Milestone 3)
+
+### Temporary vs. persistent storage
+- All demo records (patients, appointments, doctors) live in **one place**:
+  `src/lib/demo-store/demo-data-provider.tsx`, plain React state mounted in the root layout.
+  It is shared so a patient registered on `/patients` can be booked on `/appointments`.
+- Components only use the hooks `usePatients`, `useAppointments` and `useDoctors`.
+  **When the database arrives, only the provider and those hooks change.**
+  Components, validation and scheduling rules stay.
+
+### Scheduling rules (src/features/appointments/scheduling.ts)
+- A doctor cannot have two overlapping *active* appointments. Back-to-back is allowed.
+- `scheduled`, `confirmed` and `completed` occupy time. `cancelled` and `no_show` free the slot.
+- Changing status can re-occupy a slot (un-cancelling), so it is re-checked.
+- **Database phase:** enforce this in Postgres too, with an EXCLUSION constraint on
+  `(doctor_id, tstzrange(starts_at, ends_at))` for active appointments. A client-side check
+  alone is not safe when two people book at the same moment.
+
+### Time zones
+- Staff enter wall-clock date and time **at the clinic**. They are converted to a UTC instant
+  using the clinic's IANA time zone and stored as UTC (`timestamptz`).
+- Display always converts back to the clinic's time zone. Clock-change edge cases are handled:
+  a skipped time is rejected, a repeated time resolves to its first occurrence.
+
+### Patients and appointments
+- Appointments reference `Patient.id` and `Doctor.id` (opaque UUIDs), never display numbers.
+- **Demo behaviour:** deleting a patient also deletes their appointments (after a warning).
+  **Real system:** archive (soft-delete) patients with history, keep an audit log, and
+  restrict hard deletion with a foreign key. Retention law usually requires it.
+
 ## Current phase
-Phase 2: Patient Management, demo data only. **Not yet built**: authentication, billing,
-database and migrations, AI features, plan enforcement, translations.
+Milestone 3: Appointments (demo data only). **Not yet built**: authentication, billing,
+database and migrations, AI features, plan enforcement, translations, doctor management.

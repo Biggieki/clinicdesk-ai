@@ -13,7 +13,7 @@ import {
 import { todayInTimeZone } from "../utils";
 import { parsePatientForm } from "../validation";
 import { getErrorMessage } from "../validation-messages";
-import { SelectField, TextField } from "./form-fields";
+import { SelectField, TextField } from "@/components/ui/form-fields";
 
 interface PatientFormProps {
   mode: "create" | "edit";
@@ -110,7 +110,7 @@ export function PatientForm({ mode, initialValues, timeZone, onSubmit, onClose }
   const title = mode === "create" ? "Add patient" : "Edit patient";
 
   return (
-    <section className="panel patient-form-panel" aria-labelledby="patient-form-title">
+    <section className="panel form-panel" aria-labelledby="patient-form-title">
       <div className="panel-heading">
         <div>
           <p className="eyebrow">{mode === "create" ? "NEW RECORD" : "EDIT RECORD"}</p>

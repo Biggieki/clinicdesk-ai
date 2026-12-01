@@ -22,7 +22,7 @@ interface PatientTableProps {
 export function PatientTable({ patients, settings, onView, onEdit, onDelete }: PatientTableProps) {
   return (
     <div className="table-wrap">
-      <table className="patient-table" role="table">
+      <table className="data-table" role="table">
         <caption className="visually-hidden">Patient records</caption>
         <thead role="rowgroup">
           <tr role="row">

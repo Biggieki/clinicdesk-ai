@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell/app-shell";
 import { getCurrentClinic } from "@/lib/tenant/current-clinic";
 import { PatientsManager } from "@/features/patients/components/patients-manager";
+import "@/components/ui/ui.css";
 import "@/features/patients/patients.css";
 
 export const metadata: Metadata = { title: "Patients" };

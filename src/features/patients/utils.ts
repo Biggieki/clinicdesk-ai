@@ -1,4 +1,3 @@
-import type { ClinicSettings } from "@/lib/tenant/current-clinic";
 import type { Patient, PatientFormValues } from "./types";
 
 /** Prefix of the human-friendly Patient ID. Will become a per-clinic setting. */
@@ -14,63 +13,11 @@ export function getInitials(fullName: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// Dates and time zones
-//
-// Two different kinds of "date" exist here, and mixing them up causes
-// off-by-one-day bugs:
-//   * a CALENDAR DATE (date of birth, "1990-05-05") is the same everywhere,
-//     so it is formatted in UTC and never shifted by a time zone;
-//   * a MOMENT (registeredAt, an ISO UTC timestamp) happened at one instant
-//     and is shown as the date in the CLINIC's time zone.
-// Neither function hard-codes a locale: the clinic's settings decide.
+// Dates and time zones: shared implementations live in src/lib/datetime.ts and
+// are re-exported here so existing imports keep working.
 // ---------------------------------------------------------------------------
 
-type DateSettings = Pick<ClinicSettings, "locale" | "dateFormat">;
-
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-
-function getDateFormatter(locale: string, timeZone: string, dateStyle: ClinicSettings["dateFormat"]) {
-  const key = `${locale}|${timeZone}|${dateStyle}`;
-  let formatter = formatterCache.get(key);
-  if (!formatter) {
-    try {
-      formatter = new Intl.DateTimeFormat(locale, { dateStyle, timeZone });
-    } catch {
-      // A mistyped locale or time zone in settings must not crash the page.
-      formatter = new Intl.DateTimeFormat("en-US", { dateStyle, timeZone: "UTC" });
-    }
-    formatterCache.set(key, formatter);
-  }
-  return formatter;
-}
-
-/** Formats a calendar date (YYYY-MM-DD), e.g. a date of birth. Time zone never shifts it. */
-export function formatDate(calendarDate: string, settings: DateSettings): string {
-  const date = new Date(`${calendarDate}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return calendarDate;
-  return getDateFormatter(settings.locale, "UTC", settings.dateFormat).format(date);
-}
-
-/** Formats a moment (ISO UTC timestamp) as a date in the clinic's time zone. */
-export function formatTimestamp(timestamp: string, settings: ClinicSettings): string {
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) return timestamp;
-  return getDateFormatter(settings.locale, settings.timeZone, settings.dateFormat).format(date);
-}
-
-/** Today's calendar date (YYYY-MM-DD) as it is right now in the given time zone. */
-export function todayInTimeZone(timeZone: string, now: Date = new Date()): string {
-  let parts: Intl.DateTimeFormatPart[];
-  try {
-    parts = new Intl.DateTimeFormat("en-US", {
-      timeZone, year: "numeric", month: "2-digit", day: "2-digit",
-    }).formatToParts(now);
-  } catch {
-    return now.toISOString().slice(0, 10); // invalid time zone: fall back to UTC
-  }
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}`;
-}
+export { formatDate, formatTimestamp, todayInTimeZone } from "@/lib/datetime";
 
 /** Age in whole years on `today`. Both arguments are YYYY-MM-DD calendar dates. */
 export function calculateAge(dateOfBirth: string, today: string): number | null {
@@ -86,20 +33,8 @@ export function calculateAge(dateOfBirth: string, today: string): number | null 
 // Identifiers
 // ---------------------------------------------------------------------------
 
-/** Random UUID for a new record's opaque `id`. Call from event handlers, not during render. */
-export function createId(): string {
-  const webCrypto = globalThis.crypto;
-  if (typeof webCrypto?.randomUUID === "function") return webCrypto.randomUUID();
-
-  // randomUUID only exists in secure contexts (https / localhost). Fallback for
-  // e.g. testing over plain http on a LAN address.
-  const bytes = new Uint8Array(16);
-  webCrypto.getRandomValues(bytes);
-  bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
-  bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
-  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
+// createId lives in src/lib/ids.ts (shared by every module); re-exported for existing imports.
+export { createId } from "@/lib/ids";
 
 /**
  * Next Patient ID for ONE clinic, e.g. "CD-1011".
