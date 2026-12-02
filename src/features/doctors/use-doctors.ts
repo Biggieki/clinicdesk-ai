@@ -113,15 +113,17 @@ export function useManageDoctors(clinicId: string) {
   );
 
   /**
-   * Permanently removes a doctor. Only allowed when NO appointment of any
-   * status references them (e.g. a profile created by mistake). Otherwise it is
+   * Permanently removes a doctor. Only allowed when NO appointment of this
+   * clinic, of any status, references them (e.g. a profile created by mistake). Otherwise it is
    * refused and the doctor should be deactivated instead.
    */
   const deleteDoctor = useCallback(
     (id: string): DoctorResult => {
       const existing = doctors.find((doctor) => doctor.id === id);
       if (!existing) return { ok: false, error: { code: "doctor.notFound" } };
-      if (allAppointments.some((appointment) => appointment.doctorId === id)) {
+      // Only THIS clinic's appointments count, the same scope as appointmentSummaryFor.
+      // Another clinic's records must never block (or reveal anything about) this clinic's doctors.
+      if (allAppointments.some((appointment) => appointment.doctorId === id && appointment.clinicId === clinicId)) {
         return { ok: false, error: { code: "doctor.hasAppointments" } };
       }
       setAllDoctors((current) => current.filter((doctor) => !(doctor.id === id && doctor.clinicId === clinicId)));
