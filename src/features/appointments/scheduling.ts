@@ -1,5 +1,6 @@
 import { addMinutes, utcToZonedParts } from "@/lib/datetime";
 import { WEEKDAY_BY_JS_DAY, type Doctor, type Weekday } from "@/features/doctors/types";
+import type { Patient } from "@/features/patients/types";
 import {
   BLOCKING_STATUSES,
   UPCOMING_STATUSES,
@@ -132,4 +133,30 @@ export function needsAvailabilityCheck(
     Date.parse(previous.startsAt) !== Date.parse(next.startsAt) ||
     previous.durationMinutes !== next.durationMinutes
   );
+}
+
+/**
+ * Can this patient take a NEW appointment? Inactive and archived patients
+ * can't. Their existing appointments are never touched by this rule.
+ */
+export function checkPatientBookable(patient: Pick<Patient, "status" | "archivedAt">): AppointmentError | null {
+  if (patient.archivedAt !== undefined) return { code: "patientId.archived" };
+  if (patient.status !== "active") return { code: "patientId.inactive" };
+  return null;
+}
+
+/**
+ * Whether the patient must be bookable for this write: when the appointment
+ * is new, is given to a different patient, or is un-cancelled back into an
+ * upcoming status. Rescheduling a patient's existing booking, or recording
+ * what happened (completed, no-show, cancelled), is always allowed, so
+ * archiving or deactivating a patient never blocks their history.
+ */
+export function needsPatientCheck(
+  next: Pick<AppointmentDetails, "patientId"> & { status: AppointmentStatus },
+  previous?: Pick<AppointmentDetails, "patientId"> & { status: AppointmentStatus },
+): boolean {
+  if (!UPCOMING_STATUSES.includes(next.status)) return false;
+  if (!previous) return true;
+  return !UPCOMING_STATUSES.includes(previous.status) || previous.patientId !== next.patientId;
 }

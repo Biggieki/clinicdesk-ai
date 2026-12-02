@@ -42,7 +42,7 @@ export function AppShell({ section, children }: AppShellProps) {
 
         <p className="nav-heading">WORKSPACE</p>
         <Suspense fallback={<NavList pathname={null} />}>
-          <SidebarNav />
+          <SidebarNav clinic={clinic} />
         </Suspense>
 
         <div className="sidebar-bottom">

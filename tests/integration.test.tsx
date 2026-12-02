@@ -15,7 +15,6 @@ const C = DEMO_CLINIC.id;
 const layla = MOCK_DOCTORS.find((d) => d.fullName === "Dr. Layla Ismail")!.id;
 const amina = MOCK_DOCTORS.find((d) => d.fullName === "Dr. Amina Yusuf")!.id;
 const omar = MOCK_PATIENTS.find((p) => p.fullName === "Omar Yusuf")!.id;
-const ismail = MOCK_PATIENTS.find((p) => p.fullName === "Ismail Duale")!.id;
 const sahra = MOCK_PATIENTS.find((p) => p.fullName === "Sahra Osman")!.id;
 const T10 = "2030-03-12T07:00:00.000Z"; // 10:00 at the clinic
 const T1015 = "2030-03-12T07:15:00.000Z";
@@ -28,9 +27,9 @@ function setup() {
 const book = (patientId: string, doctorId: string, startsAt: string) => ({ patientId, doctorId, startsAt, durationMinutes: 30, reason: "" });
 
 describe("patients ↔ appointments integration", () => {
-  it("1. starts with the 13 sample appointments, soonest first", () => {
+  it("1. starts with the 28 sample appointments, soonest first", () => {
     const { result } = setup();
-    expect(result.current.a.appointments).toHaveLength(13);
+    expect(result.current.a.appointments).toHaveLength(28);
     const times = result.current.a.appointments.map((x) => Date.parse(x.startsAt));
     expect([...times].sort((x, y) => x - y)).toEqual(times);
   });
@@ -39,24 +38,24 @@ describe("patients ↔ appointments integration", () => {
     let r!: ReturnType<typeof result.current.a.addAppointment>;
     act(() => { r = result.current.a.addAppointment(book(omar, layla, T10)); });
     expect(r.ok).toBe(true);
-    expect(result.current.a.appointments).toHaveLength(14);
+    expect(result.current.a.appointments).toHaveLength(29);
     expect(result.current.a.appointments.find((x) => x.startsAt === T10)?.status).toBe("scheduled");
   });
   it("3. data layer refuses an overlapping booking for the same doctor (form bypassed)", () => {
     const { result } = setup();
     act(() => { result.current.a.addAppointment(book(omar, layla, T10)); });
     let r!: ReturnType<typeof result.current.a.addAppointment>;
-    act(() => { r = result.current.a.addAppointment(book(ismail, layla, T1015)); });
+    act(() => { r = result.current.a.addAppointment(book(sahra, layla, T1015)); });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.code).toBe("slot.conflict");
-    expect(result.current.a.appointments).toHaveLength(14);
+    expect(result.current.a.appointments).toHaveLength(29);
   });
   it("4. allows back-to-back for the same doctor and the same time for another doctor", () => {
     const { result } = setup();
     act(() => { result.current.a.addAppointment(book(omar, layla, T10)); });
-    act(() => { expect(result.current.a.addAppointment(book(ismail, layla, T1030)).ok).toBe(true); });
-    act(() => { expect(result.current.a.addAppointment(book(ismail, amina, T1015)).ok).toBe(true); });
-    expect(result.current.a.appointments).toHaveLength(16);
+    act(() => { expect(result.current.a.addAppointment(book(sahra, layla, T1030)).ok).toBe(true); });
+    act(() => { expect(result.current.a.addAppointment(book(sahra, amina, T1015)).ok).toBe(true); });
+    expect(result.current.a.appointments).toHaveLength(31);
   });
   it("5. edits an appointment, and it does not conflict with itself", () => {
     const { result } = setup();
@@ -71,9 +70,9 @@ describe("patients ↔ appointments integration", () => {
     const { result } = setup();
     let second = "";
     act(() => { result.current.a.addAppointment(book(omar, layla, T10)); });
-    act(() => { const r = result.current.a.addAppointment(book(ismail, layla, T1030)); if (r.ok) second = r.appointment.id; });
+    act(() => { const r = result.current.a.addAppointment(book(sahra, layla, T1030)); if (r.ok) second = r.appointment.id; });
     act(() => {
-      const r = result.current.a.updateAppointment(second, book(ismail, layla, T1015));
+      const r = result.current.a.updateAppointment(second, book(sahra, layla, T1015));
       expect(!r.ok && r.error.code).toBe("slot.conflict");
     });
   });
@@ -91,7 +90,7 @@ describe("patients ↔ appointments integration", () => {
     let id = "";
     act(() => { const r = result.current.a.addAppointment(book(omar, layla, T10)); if (r.ok) id = r.appointment.id; });
     act(() => { expect(result.current.a.changeStatus(id, "cancelled").ok).toBe(true); });
-    act(() => { expect(result.current.a.addAppointment(book(ismail, layla, T1015)).ok).toBe(true); });
+    act(() => { expect(result.current.a.addAppointment(book(sahra, layla, T1015)).ok).toBe(true); });
     expect(result.current.a.appointments.find((x) => x.id === id)?.status).toBe("cancelled"); // kept, not deleted
   });
   it("9. un-cancelling into a slot that was re-booked is refused", () => {
@@ -99,7 +98,7 @@ describe("patients ↔ appointments integration", () => {
     let id = "";
     act(() => { const r = result.current.a.addAppointment(book(omar, layla, T10)); if (r.ok) id = r.appointment.id; });
     act(() => { result.current.a.changeStatus(id, "cancelled"); });
-    act(() => { result.current.a.addAppointment(book(ismail, layla, T1015)); });
+    act(() => { result.current.a.addAppointment(book(sahra, layla, T1015)); });
     act(() => {
       const r = result.current.a.changeStatus(id, "scheduled");
       expect(!r.ok && r.error.code).toBe("slot.conflict");
@@ -110,7 +109,11 @@ describe("patients ↔ appointments integration", () => {
     const { result } = setup();
     let newId = "";
     act(() => {
-      newId = result.current.p.addPatient({ fullName: "Test Person", phone: "+000 555 0199", gender: "female", dateOfBirth: "1990-01-01" } as never).id;
+      // A complete PatientInput, as the form always sends. (It used to leave out `status`; that
+      // worked only while inactive patients could be booked.)
+      newId = result.current.p.addPatient({
+        fullName: "Test Person", phone: "+000 555 0199", gender: "female", dateOfBirth: "1990-01-01", email: "", status: "active",
+      }).patient.id;
     });
     act(() => { expect(result.current.a.addAppointment(book(newId, layla, T10)).ok).toBe(true); });
   });
@@ -121,11 +124,15 @@ describe("patients ↔ appointments integration", () => {
       expect(!r.ok && r.error.code).toBe("patientId.notFound");
     });
   });
-  it("12. deleting a patient also deletes their appointments (Sahra: 2) and leaves no orphans", () => {
+  // Phase 1: patients are archived, never deleted. (Before, this test checked that deleting
+  // Sahra also deleted her appointments; that behaviour was removed on purpose.)
+  it("12. archiving a patient keeps them and ALL their appointments (Sahra: 3), so nothing is orphaned", () => {
     const { result } = setup();
-    expect(result.current.p.appointmentCountFor(sahra)).toBe(2);
-    act(() => { result.current.p.deletePatient(sahra); });
-    expect(result.current.a.appointments).toHaveLength(11);
+    expect(result.current.p.appointmentCountFor(sahra)).toBe(3);
+    const before = JSON.stringify(result.current.a.appointments);
+    act(() => { expect(result.current.p.archivePatient(sahra).ok).toBe(true); });
+    expect(JSON.stringify(result.current.a.appointments)).toBe(before);
+    expect(result.current.p.patients.find((p) => p.id === sahra)?.archivedAt).toBeDefined();
     const patientIds = new Set(result.current.p.patients.map((p) => p.id));
     expect(result.current.a.appointments.every((x) => patientIds.has(x.patientId))).toBe(true);
   });

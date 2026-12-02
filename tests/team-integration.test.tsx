@@ -23,7 +23,9 @@ const hassan = doctorId("Dr. Hassan Warsame");
 const faisal = doctorId("Dr. Faisal Noor"); // on leave
 const ifrah = doctorId("Dr. Ifrah Jama"); // inactive
 const omar = MOCK_PATIENTS.find((p) => p.fullName === "Omar Yusuf")!.id;
-const ismail = MOCK_PATIENTS.find((p) => p.fullName === "Ismail Duale")!.id;
+// Second patient for bookings. Must be ACTIVE: inactive patients can no longer be booked (Phase 1),
+// which is why this used to be Ismail Duale (inactive) and is now Sahra Osman (active).
+const sahra = MOCK_PATIENTS.find((p) => p.fullName === "Sahra Osman")!.id;
 const T10 = "2030-03-12T07:00:00.000Z"; // Tuesday 10:00 at the clinic
 const T1015 = "2030-03-12T07:15:00.000Z";
 const T11 = "2030-03-12T08:00:00.000Z";
@@ -48,11 +50,11 @@ type R = ReturnType<typeof setup>["result"];
 const snapshot = (result: R) => JSON.stringify(result.current.a.appointments);
 
 describe("doctor management (data layer)", () => {
-  it("I1. starts with 7 sample doctors (2 not bookable) and the 13 sample appointments", () => {
+  it("I1. starts with 7 sample doctors (2 not bookable) and the 28 sample appointments", () => {
     const { result } = setup();
     expect(result.current.d.doctors).toHaveLength(7);
     expect(result.current.list).toHaveLength(7);
-    expect(result.current.a.appointments).toHaveLength(13);
+    expect(result.current.a.appointments).toHaveLength(28);
   });
 
   it("I2. creates a doctor who can be booked straight away, inside their hours", () => {
@@ -64,7 +66,7 @@ describe("doctor management (data layer)", () => {
     act(() => { expect(result.current.a.addAppointment(book(omar, id, T10)).ok).toBe(true); });
     // 11:45-12:15 runs past her 12:00 finish
     act(() => {
-      const r = result.current.a.addAppointment(book(ismail, id, "2030-03-12T08:45:00.000Z"));
+      const r = result.current.a.addAppointment(book(sahra, id, "2030-03-12T08:45:00.000Z"));
       expect(!r.ok && r.error.code).toBe("time.outsideWorkingHours");
     });
   });
@@ -101,7 +103,7 @@ describe("doctor management (data layer)", () => {
     act(() => { expect(result.current.d.setDoctorStatus(amina, "inactive").ok).toBe(true); });
     expect(snapshot(result)).toBe(before);
     const summary = result.current.d.appointmentSummaryFor(amina);
-    expect(summary.byStatus).toEqual({ scheduled: 1, confirmed: 1, completed: 1, no_show: 1, cancelled: 0 });
+    expect(summary.byStatus).toEqual({ scheduled: 2, confirmed: 2, completed: 3, no_show: 1, cancelled: 0 });
   });
 
   it("I6. an inactive doctor gets no new appointments, through any route", () => {
@@ -123,7 +125,7 @@ describe("doctor management (data layer)", () => {
       const r = result.current.a.addAppointment(book(omar, ifrah, "2030-03-11T06:00:00.000Z"));
       expect(!r.ok && r.error.code).toBe("doctorId.inactive");
     });
-    expect(result.current.a.appointments).toHaveLength(14);
+    expect(result.current.a.appointments).toHaveLength(29);
   });
 
   it("I7. history of an inactive doctor can still be worked with: confirm, complete, no-show, edit reason, reassign", () => {
@@ -139,9 +141,9 @@ describe("doctor management (data layer)", () => {
     // An upcoming booking can be reassigned to an active doctor.
     let other = "";
     act(() => { result.current.d.setDoctorStatus(layla, "active"); });
-    act(() => { const r = result.current.a.addAppointment(book(ismail, layla, T11)); if (r.ok) other = r.appointment.id; });
+    act(() => { const r = result.current.a.addAppointment(book(sahra, layla, T11)); if (r.ok) other = r.appointment.id; });
     act(() => { result.current.d.setDoctorStatus(layla, "inactive"); });
-    act(() => { expect(result.current.a.updateAppointment(other, book(ismail, amina, T11)).ok).toBe(true); });
+    act(() => { expect(result.current.a.updateAppointment(other, book(sahra, amina, T11)).ok).toBe(true); });
     expect(result.current.a.appointments.find((a) => a.id === other)?.doctorId).toBe(amina);
   });
 
@@ -201,11 +203,11 @@ describe("doctor management (data layer)", () => {
     act(() => { const r = result.current.d.addDoctor(NEW_DOCTOR); if (r.ok) id = r.doctor.id; });
     act(() => { result.current.a.addAppointment(book(omar, id, T10)); });
     act(() => {
-      const r = result.current.a.addAppointment(book(ismail, id, T1015));
+      const r = result.current.a.addAppointment(book(sahra, id, T1015));
       expect(!r.ok && r.error.code).toBe("slot.conflict");
     });
-    act(() => { expect(result.current.a.addAppointment(book(ismail, id, "2030-03-12T07:30:00.000Z")).ok).toBe(true); });
-    act(() => { expect(result.current.a.addAppointment(book(ismail, layla, T1015)).ok).toBe(true); });
+    act(() => { expect(result.current.a.addAppointment(book(sahra, id, "2030-03-12T07:30:00.000Z")).ok).toBe(true); });
+    act(() => { expect(result.current.a.addAppointment(book(sahra, layla, T1015)).ok).toBe(true); });
   });
 
   it("I13. the sample appointments are exactly the Milestone 3 ones (nothing rewritten)", () => {
@@ -254,12 +256,12 @@ describe("staff management (data layer)", () => {
 });
 
 describe("patients still work alongside doctors", () => {
-  it("I17. deleting a patient still removes only their appointments, and doctors are unaffected", () => {
+  // Phase 1: patient delete was replaced by archive, which keeps every appointment.
+  it("I17. archiving a patient keeps all appointments, and doctors are unaffected", () => {
     const { result } = setup();
-    const sahra = result.current.p.patients.find((p) => p.fullName === "Sahra Osman")!;
     const doctorsBefore = JSON.stringify(result.current.d.doctors);
-    act(() => { result.current.p.deletePatient(sahra.id); });
-    expect(result.current.a.appointments).toHaveLength(11);
+    act(() => { expect(result.current.p.archivePatient(sahra).ok).toBe(true); });
+    expect(result.current.a.appointments).toHaveLength(28);
     expect(JSON.stringify(result.current.d.doctors)).toBe(doctorsBefore);
   });
 });

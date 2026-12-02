@@ -47,6 +47,47 @@ export const DEMO_CLINIC: Clinic = {
 };
 
 /**
+ * A second fictional clinic in a DIFFERENT time zone. It has no sample
+ * records and is not shown anywhere in the app: it exists so tests (and the
+ * future clinic switcher) can prove that each clinic's rules use that clinic's
+ * own settings, never the current clinic's.
+ */
+export const SECOND_DEMO_CLINIC: Clinic = {
+  id: "clinic_demo_002",
+  name: "Harbour Clinic",
+  locationLabel: "Toronto workspace",
+  settings: {
+    locale: "en-CA",
+    timeZone: "America/Toronto",
+    dateFormat: "medium",
+  },
+};
+
+/**
+ * Every clinic the demo knows about. Database phase: this becomes a lookup in
+ * the clinics table (the clinic's time zone is a column there).
+ */
+export const DEMO_CLINICS: readonly Clinic[] = [DEMO_CLINIC, SECOND_DEMO_CLINIC];
+
+/** The clinic with this ID, or undefined if there is none. */
+export function findClinic(clinicId: string): Clinic | undefined {
+  return DEMO_CLINICS.find((clinic) => clinic.id === clinicId);
+}
+
+/**
+ * The IANA time zone of the clinic with this ID.
+ *
+ * Throws for an unknown clinic instead of quietly borrowing another clinic's
+ * time zone: a wrong time zone would silently shift working hours and
+ * "is this in the past?" checks by several hours.
+ */
+export function clinicTimeZone(clinicId: string): string {
+  const clinic = findClinic(clinicId);
+  if (!clinic) throw new Error(`Unknown clinic "${clinicId}": its time zone can't be determined.`);
+  return clinic.settings.timeZone;
+}
+
+/**
  * Returns the clinic the current user is working in.
  * Synchronous today. Once it reads the session it becomes async/dynamic and
  * callers will need a <Suspense> boundary (Next.js Cache Components rule).

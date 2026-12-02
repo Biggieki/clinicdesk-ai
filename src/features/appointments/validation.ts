@@ -1,6 +1,14 @@
 import { utcToZonedParts, zonedTimeToUtc } from "@/lib/datetime";
 import type { Doctor } from "@/features/doctors/types";
-import { checkDoctorAvailability, findConflict, conflictError, needsAvailabilityCheck } from "./scheduling";
+import type { Patient } from "@/features/patients/types";
+import {
+  checkDoctorAvailability,
+  checkPatientBookable,
+  conflictError,
+  findConflict,
+  needsAvailabilityCheck,
+  needsPatientCheck,
+} from "./scheduling";
 import {
   BLOCKING_STATUSES,
   DURATION_OPTIONS,
@@ -39,6 +47,14 @@ export interface AppointmentFormContext {
    * (see checkDoctorAvailability). Leaving it out skips that check.
    */
   doctors?: readonly Doctor[];
+  /**
+   * This clinic's patients (including inactive and archived ones). When given,
+   * a new booking must be for an active, non-archived patient
+   * (see checkPatientBookable). Leaving it out skips that check.
+   */
+  patients?: readonly Patient[];
+  /** Set when editing: the patient before the edit, so an existing booking isn't re-checked. */
+  originalPatientId?: string;
   /** Set when editing: the doctor and length before the edit, so unchanged bookings aren't re-checked. */
   originalDoctorId?: string;
   originalDurationMinutes?: number;
@@ -75,6 +91,15 @@ export function parseAppointmentForm(
 
   if (!values.patientId) set("patientId", { code: "patientId.required" });
   else if (!ctx.patientIds.has(values.patientId)) set("patientId", { code: "patientId.notFound" });
+  else {
+    const patient = ctx.patients?.find((p) => p.id === values.patientId);
+    const previous =
+      ctx.editingId !== undefined ? { patientId: ctx.originalPatientId ?? values.patientId, status: ctx.status } : undefined;
+    if (patient && needsPatientCheck({ patientId: values.patientId, status: ctx.status }, previous)) {
+      const problem = checkPatientBookable(patient);
+      if (problem) set("patientId", problem);
+    }
+  }
 
   if (!values.doctorId) set("doctorId", { code: "doctorId.required" });
   else if (!ctx.doctorIds.has(values.doctorId)) set("doctorId", { code: "doctorId.notFound" });

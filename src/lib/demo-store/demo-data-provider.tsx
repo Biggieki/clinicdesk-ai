@@ -2,8 +2,10 @@
 
 import {
   createContext,
+  useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
@@ -15,6 +17,7 @@ import { MOCK_DOCTORS } from "@/features/doctors/mock-data";
 import type { Doctor } from "@/features/doctors/types";
 import { MOCK_PATIENTS } from "@/features/patients/mock-data";
 import type { Patient } from "@/features/patients/types";
+import { highestPatientNumber, nextPatientNumber } from "@/features/patients/utils";
 import { MOCK_STAFF } from "@/features/staff/mock-data";
 import type { StaffMember } from "@/features/staff/types";
 
@@ -35,6 +38,10 @@ import type { StaffMember } from "@/features/staff/types";
  *
  * It holds every clinic's records. Hooks do the per-clinic filtering, which is
  * NOT a security boundary: real isolation is Row Level Security in the database.
+ *
+ * It also keeps, per clinic, the highest Patient ID number ever handed out
+ * (like a database sequence), so a number is never given to a second patient,
+ * even if the first record is archived or removed.
  */
 
 interface DemoDataValue {
@@ -46,6 +53,8 @@ interface DemoDataValue {
   setAllDoctors: Dispatch<SetStateAction<Doctor[]>>;
   allStaff: StaffMember[];
   setAllStaff: Dispatch<SetStateAction<StaffMember[]>>;
+  /** Hands out the next Patient ID for this clinic ("CD-1011"). Each number is issued once only. */
+  issuePatientNumber: (clinicId: string) => string;
 }
 
 const DemoDataContext = createContext<DemoDataValue | null>(null);
@@ -71,6 +80,21 @@ export function DemoDataProvider({
   const [allDoctors, setAllDoctors] = useState<Doctor[]>(() => [...initialDoctors]);
   const [allStaff, setAllStaff] = useState<StaffMember[]>(() => [...initialStaff]);
 
+  // Per clinic: the highest Patient ID number issued so far. A ref, not state:
+  // it never changes what is on screen, and it must update immediately so two
+  // registrations in a row can't receive the same number.
+  const lastIssuedNumbers = useRef(new Map<string, number>());
+  const issuePatientNumber = useCallback(
+    (clinicId: string): string => {
+      const clinicPatients = allPatients.filter((patient) => patient.clinicId === clinicId);
+      const lastIssued = lastIssuedNumbers.current.get(clinicId);
+      const patientNumber = nextPatientNumber(clinicPatients, lastIssued);
+      lastIssuedNumbers.current.set(clinicId, highestPatientNumber(clinicPatients, lastIssued) + 1);
+      return patientNumber;
+    },
+    [allPatients],
+  );
+
   const value = useMemo<DemoDataValue>(
     () => ({
       allPatients,
@@ -81,8 +105,9 @@ export function DemoDataProvider({
       setAllDoctors,
       allStaff,
       setAllStaff,
+      issuePatientNumber,
     }),
-    [allPatients, allAppointments, allDoctors, allStaff],
+    [allPatients, allAppointments, allDoctors, allStaff, issuePatientNumber],
   );
 
   return <DemoDataContext.Provider value={value}>{children}</DemoDataContext.Provider>;

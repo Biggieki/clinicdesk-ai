@@ -1,8 +1,15 @@
 import { useCallback, useMemo } from "react";
 import { useDemoData } from "@/lib/demo-store/demo-data-provider";
 import { createId } from "@/lib/ids";
-import { getCurrentClinic } from "@/lib/tenant/current-clinic";
-import { checkDoctorAvailability, conflictError, findConflict, needsAvailabilityCheck } from "./scheduling";
+import { clinicTimeZone } from "@/lib/tenant/current-clinic";
+import {
+  checkDoctorAvailability,
+  checkPatientBookable,
+  conflictError,
+  findConflict,
+  needsAvailabilityCheck,
+  needsPatientCheck,
+} from "./scheduling";
 import {
   BLOCKING_STATUSES,
   type Appointment,
@@ -24,6 +31,8 @@ export type AppointmentResult =
  * The hook is the data layer, so it enforces the rules a database would
  * (the same way a foreign key or an exclusion constraint does):
  *   * the patient and doctor must exist in this clinic;
+ *   * a new booking needs a patient who is active and not archived (checked
+ *     when it is new, given another patient, or un-cancelled);
  *   * an upcoming booking needs a doctor who is active, not on leave, and
  *     working at that time (checked when it is new, moved, given another
  *     doctor, or un-cancelled; history is never re-checked);
@@ -37,10 +46,13 @@ export function useAppointments(
   clinicId: string,
   /**
    * The clinic's IANA time zone: working hours are wall-clock times there.
-   * Defaults to the current clinic's; the database phase will read it from the clinic record.
+   * Defaults to the time zone of THIS clinic (`clinicId`), looked up in the
+   * clinic registry; the database phase will read it from the clinic record.
+   * (It used to default to the *current* clinic's, which is wrong for any other clinic.)
    */
-  timeZone: string = getCurrentClinic().settings.timeZone,
+  timeZone?: string,
 ) {
+  const zone = timeZone ?? clinicTimeZone(clinicId);
   const { allAppointments, setAllAppointments, allPatients, allDoctors } = useDemoData();
 
   const appointments = useMemo(
@@ -55,15 +67,20 @@ export function useAppointments(
   const check = useCallback(
     (details: AppointmentDetails, status: AppointmentStatus, previous?: Appointment): AppointmentError | null => {
       const ignoreId = previous?.id;
-      if (!allPatients.some((p) => p.id === details.patientId && p.clinicId === clinicId)) {
+      const patient = allPatients.find((p) => p.id === details.patientId && p.clinicId === clinicId);
+      if (!patient) {
         return { code: "patientId.notFound" };
+      }
+      if (needsPatientCheck({ ...details, status }, previous)) {
+        const problem = checkPatientBookable(patient);
+        if (problem) return problem;
       }
       const doctor = allDoctors.find((d) => d.id === details.doctorId && d.clinicId === clinicId);
       if (!doctor) {
         return { code: "doctorId.notFound" };
       }
       if (needsAvailabilityCheck({ ...details, status }, previous)) {
-        const problem = checkDoctorAvailability(doctor, details, timeZone);
+        const problem = checkDoctorAvailability(doctor, details, zone);
         if (problem) return problem;
       }
       if (BLOCKING_STATUSES.includes(status)) {
@@ -72,7 +89,7 @@ export function useAppointments(
       }
       return null;
     },
-    [allPatients, allDoctors, appointments, clinicId, timeZone],
+    [allPatients, allDoctors, appointments, clinicId, zone],
   );
 
   const addAppointment = useCallback(

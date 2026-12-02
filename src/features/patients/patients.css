@@ -23,3 +23,20 @@
 }
 
 /* Status pill colours (.status.active / .status.inactive) are shared: see src/components/ui/ui.css */
+
+/* "Show archived (n)" checkbox in the list toolbar. */
+.archived-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.archived-toggle input {
+  inline-size: 16px;
+  block-size: 16px;
+  accent-color: var(--focus);
+}

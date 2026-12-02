@@ -1,5 +1,5 @@
 import { getPersonFieldMessage } from "@/lib/validation/person-field-messages";
-import type { ValidationError } from "./types";
+import type { PatientError, ValidationError } from "./types";
 
 /**
  * English wording for validation codes: the ONLY place validation text lives.
@@ -30,6 +30,20 @@ export function getErrorMessage({ code, params }: ValidationError): string {
       return "Date of birth cannot be in the future.";
     case "dateOfBirth.tooOld":
       return `Check the year: this would make the patient over ${params?.max ?? 130}.`;
+    default: {
+      const unhandled: never = code;
+      return unhandled;
+    }
+  }
+}
+
+/** English wording for data-layer problems (see PatientResult in types.ts). */
+export function getPatientErrorMessage({ code }: PatientError): string {
+  switch (code) {
+    case "patient.notFound":
+      return "This patient record no longer exists. Nothing was changed.";
+    case "patient.archived":
+      return "This patient is archived, so their details can't be edited. Restore the patient first.";
     default: {
       const unhandled: never = code;
       return unhandled;

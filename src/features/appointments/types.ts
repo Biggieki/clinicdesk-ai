@@ -84,6 +84,8 @@ export const EMPTY_APPOINTMENT_FORM: AppointmentFormValues = {
 export type AppointmentErrorCode =
   | "patientId.required"
   | "patientId.notFound"
+  | "patientId.inactive"
+  | "patientId.archived"
   | "doctorId.required"
   | "doctorId.notFound"
   | "doctorId.inactive"

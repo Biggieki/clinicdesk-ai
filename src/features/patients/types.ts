@@ -42,7 +42,24 @@ export interface Patient extends PatientInput {
   patientNumber: string;
   /** Moment of registration: ISO 8601 timestamp in UTC. Displayed in the clinic's time zone. */
   registeredAt: string;
+  /**
+   * When the record was archived (ISO 8601, UTC), or absent while it is in use.
+   * Archiving replaces deleting: the record and its appointment history are
+   * kept, it keeps its Patient ID (which is never handed out again), and it
+   * can't be booked for new appointments. Becomes a nullable archived_at column.
+   */
+  archivedAt?: string;
 }
+
+/** Problems the patient data layer can report. Wording lives in validation-messages.ts. */
+export type PatientErrorCode = "patient.notFound" | "patient.archived";
+
+export interface PatientError {
+  code: PatientErrorCode;
+}
+
+/** Every patient write returns this instead of throwing or failing silently. */
+export type PatientResult = { ok: true; patient: Patient } | { ok: false; error: PatientError };
 
 /**
  * Raw form state. Identical to PatientInput except `gender` can be "" while

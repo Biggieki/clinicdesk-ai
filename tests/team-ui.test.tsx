@@ -8,7 +8,8 @@ import { DemoDataProvider } from "@/lib/demo-store/demo-data-provider";
 import { AppointmentsManager } from "@/features/appointments/components/appointments-manager";
 import { DoctorsManager } from "@/features/doctors/components/doctors-manager";
 import { StaffManager } from "@/features/staff/components/staff-manager";
-import { AvailableDoctorsCount, DashboardTeamPanel } from "@/features/team/components/dashboard-team";
+import { DashboardTeamPanel } from "@/features/team/components/dashboard-team";
+import { DashboardStats } from "@/features/dashboard/components/dashboard-overview";
 import { NavList } from "@/components/app-shell/sidebar-nav";
 import { DEMO_CLINIC } from "@/lib/tenant/current-clinic";
 
@@ -26,9 +27,7 @@ function App({ start = "doctors" }: { start?: Page }) {
       {page === "staff" && <StaffManager clinic={DEMO_CLINIC} />}
       {page === "dashboard" && (
         <>
-          <p data-testid="available">
-            <AvailableDoctorsCount />
-          </p>
+          <DashboardStats clinic={DEMO_CLINIC} />
           <DashboardTeamPanel />
         </>
       )}
@@ -36,6 +35,8 @@ function App({ start = "doctors" }: { start?: Page }) {
   );
 }
 
+/** Value of the dashboard's "Available Doctors" card (it used to be a separate <AvailableDoctorsCount />). */
+const availableDoctors = () => screen.getByText("Available Doctors").closest("article")!.querySelector(".stat-value")!;
 const field = (scope: HTMLElement, label: RegExp) => within(scope).getByLabelText(label) as HTMLInputElement;
 const type = (scope: HTMLElement, label: RegExp, value: string) => fireEvent.change(field(scope, label), { target: { value } });
 const options = (select: HTMLSelectElement) => Array.from(select.options);
@@ -141,14 +142,14 @@ describe("Doctors page", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Deactivate Dr. Amina Yusuf" }));
     const dialog = screen.getByRole("dialog", { name: "Deactivate this doctor?" });
-    expect(dialog).toHaveTextContent("2 upcoming appointments stay booked with this doctor.");
+    expect(dialog).toHaveTextContent("4 upcoming appointments stay booked with this doctor.");
     await user.click(within(dialog).getByRole("button", { name: "Deactivate doctor" }));
     expect(screen.getByText("Dr. Amina Yusuf was deactivated. Past appointments are kept.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reactivate Dr. Amina Yusuf" })).toBeInTheDocument();
 
     await user.click(screen.getByText("go-appointments"));
-    expect(screen.getByText("13 appointments")).toBeInTheDocument();
-    expect(screen.getAllByText(/Inactive doctor/).length).toBe(4); // her 4 sample appointments, still listed
+    expect(screen.getByText("28 appointments")).toBeInTheDocument();
+    expect(screen.getAllByText(/Inactive doctor/).length).toBe(8); // her 8 sample appointments, still listed
     const form = await openBooking(user);
     const doctorOptions = options(field(form, /^Doctor/) as unknown as HTMLSelectElement).map((o) => o.text);
     expect(doctorOptions.some((t) => t.includes("Amina Yusuf"))).toBe(false);
@@ -172,7 +173,7 @@ describe("Doctors page", () => {
     render(<App />);
     await user.click(screen.getByRole("button", { name: "View Dr. Amina Yusuf" }));
     const dialog = screen.getByRole("dialog", { name: "Dr. Amina Yusuf" });
-    expect(dialog).toHaveTextContent("2 upcoming · 1 completed · 1 no-show · 0 cancelled");
+    expect(dialog).toHaveTextContent("4 upcoming · 3 completed · 1 no-show · 0 cancelled");
     expect(within(dialog).getByRole("link", { name: "View appointments" })).toHaveAttribute(
       "href", "/appointments?doctor=f8762a82-c422-5fdc-9b44-95281ace1d45",
     );
@@ -294,7 +295,7 @@ describe("Dashboard and navigation", () => {
   it("U13. the dashboard's doctor count and care-team panel follow the shared store", async () => {
     const user = userEvent.setup();
     render(<App start="dashboard" />);
-    expect(screen.getByTestId("available")).toHaveTextContent("5");
+    expect(availableDoctors()).toHaveTextContent("5");
     expect(screen.getByRole("link", { name: "All doctors ↗" })).toHaveAttribute("href", "/doctors");
     expect(screen.getByRole("link", { name: "All staff ↗" })).toHaveAttribute("href", "/staff");
     expect(screen.getByText("5 active of 7 profiles")).toBeInTheDocument();
@@ -303,7 +304,7 @@ describe("Dashboard and navigation", () => {
     await user.click(screen.getByRole("button", { name: "Deactivate Dr. Zeynep Kaya" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Deactivate doctor" }));
     await user.click(screen.getByText("go-dashboard"));
-    expect(screen.getByTestId("available")).toHaveTextContent("4");
+    expect(availableDoctors()).toHaveTextContent("4");
     expect(screen.queryByText("Dr. Zeynep Kaya")).not.toBeInTheDocument();
   });
 

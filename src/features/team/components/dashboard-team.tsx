@@ -5,7 +5,6 @@ import { getCurrentClinic } from "@/lib/tenant/current-clinic";
 import { DoctorStatusPill } from "@/features/doctors/components/doctor-status-pill";
 import { useDoctors } from "@/features/doctors/use-doctors";
 import { formatSchedule, getDoctorInitials } from "@/features/doctors/utils";
-import { isBookable } from "@/features/appointments/scheduling";
 import { useStaff } from "@/features/staff/use-staff";
 
 /**
@@ -14,12 +13,6 @@ import { useStaff } from "@/features/staff/use-staff";
  * Nothing here depends on today's date, so the server render and the
  * browser render always match.
  */
-
-/** Value of the "Available Doctors" stat card: active doctors who are not on leave. */
-export function AvailableDoctorsCount() {
-  const doctors = useDoctors(getCurrentClinic().id);
-  return <>{doctors.filter(isBookable).length}</>;
-}
 
 const MAX_DOCTORS_SHOWN = 5;
 
