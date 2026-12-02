@@ -37,17 +37,41 @@ export function calculateAge(dateOfBirth: string, today: string): number | null 
 // createId lives in src/lib/ids.ts (shared by every module); re-exported for existing imports.
 export { createId } from "@/lib/ids";
 
+/** The number part of a Patient ID: "CD-1011" -> 1011 (NaN if there is none). */
+export function patientNumberValue(patientNumber: string): number {
+  const match = /(\d+)$/.exec(patientNumber);
+  return match ? Number(match[1]) : NaN;
+}
+
+/** Numbering starts after this, so the first Patient ID is "CD-1001". */
+export const FIRST_PATIENT_NUMBER_BASE = 1000;
+
 /**
  * Next Patient ID for ONE clinic, e.g. "CD-1011".
- * Pass only that clinic's patients: each clinic has its own sequence.
+ * Pass only that clinic's patients (archived ones included): each clinic has
+ * its own sequence. `lastIssued` is the highest number this clinic has EVER
+ * handed out, so a number is never reused even if its record disappears.
  */
-export function nextPatientNumber(clinicPatients: readonly Patient[]): string {
-  const highest = clinicPatients.reduce((max, patient) => {
-    const match = /(\d+)$/.exec(patient.patientNumber);
-    const n = match ? Number(match[1]) : NaN;
+export function nextPatientNumber(clinicPatients: readonly Patient[], lastIssued = FIRST_PATIENT_NUMBER_BASE): string {
+  return `${PATIENT_NUMBER_PREFIX}-${highestPatientNumber(clinicPatients, lastIssued) + 1}`;
+}
+
+/** Highest number among these patients and `lastIssued`. */
+export function highestPatientNumber(clinicPatients: readonly Patient[], lastIssued = FIRST_PATIENT_NUMBER_BASE): number {
+  return clinicPatients.reduce((max, patient) => {
+    const n = patientNumberValue(patient.patientNumber);
     return Number.isFinite(n) && n > max ? n : max;
-  }, 1000);
-  return `${PATIENT_NUMBER_PREFIX}-${highest + 1}`;
+  }, lastIssued);
+}
+
+/** Archived records are kept for history but are no longer in use. */
+export function isArchived(patient: Patient): boolean {
+  return patient.archivedAt !== undefined;
+}
+
+/** Only active, non-archived patients can be booked for new appointments. */
+export function isPatientBookable(patient: Patient): boolean {
+  return patient.status === "active" && !isArchived(patient);
 }
 
 // ---------------------------------------------------------------------------

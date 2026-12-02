@@ -6,6 +6,7 @@ import { SelectField, TextField } from "@/components/ui/form-fields";
 import type { Doctor } from "@/features/doctors/types";
 import { doctorStateLabel, formatSchedule } from "@/features/doctors/utils";
 import type { Patient } from "@/features/patients/types";
+import { isArchived, isPatientBookable } from "@/features/patients/utils";
 import type { ClinicSettings } from "@/lib/tenant/current-clinic";
 import {
   DURATION_OPTIONS,
@@ -79,9 +80,21 @@ export function AppointmentForm({
   const [submitAttempted, setSubmitAttempted] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // Only active patients can be picked for a new booking. Inactive patients are listed but
+  // disabled, so staff can see why they can't be chosen. Archived patients are hidden. The
+  // patient an existing booking already has is always shown (otherwise the field would look empty).
   const patientOptions = [...patients]
+    .filter((patient) => !isArchived(patient) || patient.id === editing?.patientId)
     .sort((a, b) => a.fullName.localeCompare(b.fullName))
-    .map((patient) => ({ value: patient.id, label: `${patient.fullName} (${patient.patientNumber})` }));
+    .map((patient) => {
+      const state = isArchived(patient) ? "archived" : patient.status === "inactive" ? "inactive" : "";
+      return {
+        value: patient.id,
+        label: `${patient.fullName} (${patient.patientNumber})${state ? ` (${state})` : ""}`,
+        disabled: !isPatientBookable(patient) && patient.id !== editing?.patientId,
+      };
+    });
+  const hasBookablePatient = patients.some(isPatientBookable);
   // Only bookable doctors can be picked. Doctors on leave are listed but disabled, so staff
   // can see why they're missing. Inactive doctors are hidden, except the one an
   // existing booking already has (otherwise the field would look empty).
@@ -111,6 +124,8 @@ export function AppointmentForm({
       status,
       editingId: editing?.id,
       originalStartsAt: editing?.startsAt,
+      patients,
+      originalPatientId: editing?.patientId,
       doctors,
       originalDoctorId: editing?.doctorId,
       originalDurationMinutes: editing?.durationMinutes,
@@ -221,9 +236,9 @@ export function AppointmentForm({
         </div>
       </div>
 
-      {patients.length === 0 && (
+      {mode === "create" && !hasBookablePatient && (
         <div className="form-alert" role="status">
-          There are no patients yet. <Link href="/patients">Register a patient</Link> first, then come back to book.
+          There are no active patients to book. <Link href="/patients">Register a patient</Link> first, then come back to book.
         </div>
       )}
 

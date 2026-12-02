@@ -18,6 +18,10 @@ export function getAppointmentErrorMessage(
       return "Select a patient.";
     case "patientId.notFound":
       return "This patient no longer exists. Choose another patient.";
+    case "patientId.inactive":
+      return "This patient is marked Inactive and can't be booked for new appointments. Set them to Active on the Patients page first.";
+    case "patientId.archived":
+      return "This patient's record is archived and can't be booked for new appointments. Restore it on the Patients page first.";
     case "doctorId.required":
       return "Select a doctor.";
     case "doctorId.notFound":

@@ -86,6 +86,22 @@ export function formatTime(timestamp: string, settings: ZoneSettings): string {
   return normalizeSpaces(timeFormatter(settings.locale, settings.timeZone).format(date));
 }
 
+/** A calendar date written out in full, e.g. "Wednesday, December 2, 2026" (en-US). */
+export function formatLongDate(calendarDate: string, settings: Pick<ClinicSettings, "locale">): string {
+  const date = new Date(`${calendarDate}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return calendarDate;
+  const options: Intl.DateTimeFormatOptions = { timeZone: "UTC", weekday: "long", year: "numeric", month: "long", day: "numeric" };
+  const formatter = cached(`l|${settings.locale}`, () => {
+    try {
+      return new Intl.DateTimeFormat(settings.locale, options);
+    } catch {
+      // A mistyped locale in settings must not crash the page.
+      return new Intl.DateTimeFormat("en-US", options);
+    }
+  });
+  return normalizeSpaces(formatter.format(date));
+}
+
 /** Today's calendar date (YYYY-MM-DD) as it is right now in the given time zone. */
 export function todayInTimeZone(timeZone: string, now: Date = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-US", {
@@ -190,6 +206,14 @@ export function zonedTimeToUtc(date: string, time: string, timeZone: string): st
   const back = utcToZonedParts(new Date(instant).toISOString(), zone);
   if (!back || back.date !== date || back.time !== time) return null;
   return new Date(instant).toISOString();
+}
+
+/** The calendar date `days` after `calendarDate` (YYYY-MM-DD; negative goes back). */
+export function addDays(calendarDate: string, days: number): string {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(calendarDate);
+  if (!d) throw new Error(`Not a calendar date: "${calendarDate}"`);
+  const date = new Date(Date.UTC(Number(d[1]), Number(d[2]) - 1, Number(d[3]) + days));
+  return date.toISOString().slice(0, 10);
 }
 
 /** The UTC timestamp `minutes` after `timestamp`. */

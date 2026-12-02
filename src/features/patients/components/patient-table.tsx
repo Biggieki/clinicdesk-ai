@@ -1,6 +1,6 @@
 import type { ClinicSettings } from "@/lib/tenant/current-clinic";
 import { GENDER_LABELS, type Patient } from "../types";
-import { formatTimestamp, getInitials } from "../utils";
+import { formatTimestamp, getInitials, isArchived } from "../utils";
 import { StatusBadge } from "./status-badge";
 
 interface PatientTableProps {
@@ -8,7 +8,8 @@ interface PatientTableProps {
   settings: ClinicSettings;
   onView: (patient: Patient) => void;
   onEdit: (patient: Patient) => void;
-  onDelete: (patient: Patient) => void;
+  onArchive: (patient: Patient) => void;
+  onRestore: (patient: Patient) => void;
 }
 
 /**
@@ -19,7 +20,7 @@ interface PatientTableProps {
  * ARIA roles are written out explicitly to keep them intact, and each cell
  * carries a data-label that CSS shows as the card's field label.
  */
-export function PatientTable({ patients, settings, onView, onEdit, onDelete }: PatientTableProps) {
+export function PatientTable({ patients, settings, onView, onEdit, onArchive, onRestore }: PatientTableProps) {
   return (
     <div className="table-wrap">
       <table className="data-table" role="table">
@@ -50,18 +51,26 @@ export function PatientTable({ patients, settings, onView, onEdit, onDelete }: P
               <td role="cell" data-label="Phone number">{patient.phone}</td>
               <td role="cell" data-label="Gender">{GENDER_LABELS[patient.gender]}</td>
               <td role="cell" data-label="Date registered">{formatTimestamp(patient.registeredAt, settings)}</td>
-              <td role="cell" data-label="Status"><StatusBadge status={patient.status} /></td>
+              <td role="cell" data-label="Status"><StatusBadge status={patient.status} archived={isArchived(patient)} /></td>
               <td role="cell" data-label="Actions" className="cell-actions">
                 <div className="row-actions">
                   <button type="button" className="row-action" onClick={() => onView(patient)} aria-label={`View ${patient.fullName}`}>
                     View
                   </button>
-                  <button type="button" className="row-action" onClick={() => onEdit(patient)} aria-label={`Edit ${patient.fullName}`}>
-                    Edit
-                  </button>
-                  <button type="button" className="row-action row-action-danger" onClick={() => onDelete(patient)} aria-label={`Delete ${patient.fullName}`}>
-                    Delete
-                  </button>
+                  {isArchived(patient) ? (
+                    <button type="button" className="row-action" onClick={() => onRestore(patient)} aria-label={`Restore ${patient.fullName}`}>
+                      Restore
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" className="row-action" onClick={() => onEdit(patient)} aria-label={`Edit ${patient.fullName}`}>
+                        Edit
+                      </button>
+                      <button type="button" className="row-action row-action-danger" onClick={() => onArchive(patient)} aria-label={`Archive ${patient.fullName}`}>
+                        Archive
+                      </button>
+                    </>
+                  )}
                 </div>
               </td>
             </tr>

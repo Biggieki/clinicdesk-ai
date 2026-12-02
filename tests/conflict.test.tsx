@@ -77,7 +77,9 @@ const C = DEMO_CLINIC.id;
 const layla = MOCK_DOCTORS.find((d) => d.fullName === "Dr. Layla Ismail")!.id;
 const amina = MOCK_DOCTORS.find((d) => d.fullName === "Dr. Amina Yusuf")!.id;
 const omar = MOCK_PATIENTS.find((p) => p.fullName === "Omar Yusuf")!.id;
-const ismail = MOCK_PATIENTS.find((p) => p.fullName === "Ismail Duale")!.id;
+// Second patient for bookings. Must be ACTIVE: inactive patients can no longer be booked (Phase 1),
+// which is why this used to be Ismail Duale (inactive) and is now Sahra Osman (active).
+const sahra = MOCK_PATIENTS.find((p) => p.fullName === "Sahra Osman")!.id;
 const T10 = "2030-03-12T07:00:00.000Z";
 const book = (patientId: string, doctorId: string, startsAt: string) => ({ patientId, doctorId, startsAt, durationMinutes: 30, reason: "" });
 function setup() {
@@ -90,20 +92,20 @@ describe("B. data layer: doctor conflicts", () => {
     const { result } = setup();
     act(() => { result.current.addAppointment(book(omar, layla, T10)); });
     let r!: ReturnType<typeof result.current.addAppointment>;
-    act(() => { r = result.current.addAppointment(book(ismail, layla, T10)); });
+    act(() => { r = result.current.addAppointment(book(sahra, layla, T10)); });
     expect(!r.ok && r.error.code).toBe("slot.conflict");
   });
   it("B2. allows the identical time with another doctor", () => {
     const { result } = setup();
     act(() => { result.current.addAppointment(book(omar, layla, T10)); });
-    act(() => { expect(result.current.addAppointment(book(ismail, amina, T10)).ok).toBe(true); });
+    act(() => { expect(result.current.addAppointment(book(sahra, amina, T10)).ok).toBe(true); });
   });
   it("B3. after cancelling, the identical slot can be booked again", () => {
     const { result } = setup();
     let id = "";
     act(() => { const r = result.current.addAppointment(book(omar, layla, T10)); if (r.ok) id = r.appointment.id; });
     act(() => { result.current.changeStatus(id, "cancelled"); });
-    act(() => { expect(result.current.addAppointment(book(ismail, layla, T10)).ok).toBe(true); });
+    act(() => { expect(result.current.addAppointment(book(sahra, layla, T10)).ok).toBe(true); });
   });
 });
 
@@ -129,9 +131,9 @@ describe("C. screen: what the person sees", () => {
     const user = userEvent.setup();
     renderApp();
     await bookViaForm(user, /Omar Yusuf/, /Layla Ismail/, "10:00");
-    expect(screen.getByText("14 appointments")).toBeInTheDocument();
+    expect(screen.getByText("29 appointments")).toBeInTheDocument();
 
-    const f = await bookViaForm(user, /Ismail Duale/, /Layla Ismail/, "10:00");
+    const f = await bookViaForm(user, /Sahra Osman/, /Layla Ismail/, "10:00");
     const banner = within(f).getByRole("alert");
     expect(banner).toHaveTextContent("Please correct the 1 highlighted field below.");
     expect(banner).toHaveTextContent(HEADLINE);
@@ -143,21 +145,21 @@ describe("C. screen: what the person sees", () => {
     expect(time).toHaveAccessibleDescription(expect.stringContaining("10:00 AM to 10:30 AM"));
     // ... and it is the only highlighted field, so "1 highlighted field" points to it.
     expect(within(f).getByLabelText(/^Doctor/)).not.toHaveAttribute("aria-invalid");
-    expect(screen.getByText("14 appointments")).toBeInTheDocument(); // nothing was saved
+    expect(screen.getByText("29 appointments")).toBeInTheDocument(); // nothing was saved
   });
   it("C2. an overlapping (not identical) time shows the same explanation", async () => {
     const user = userEvent.setup();
     renderApp();
     await bookViaForm(user, /Omar Yusuf/, /Layla Ismail/, "10:00");
-    const f = await bookViaForm(user, /Ismail Duale/, /Layla Ismail/, "10:20");
+    const f = await bookViaForm(user, /Sahra Osman/, /Layla Ismail/, "10:20");
     expect(within(f).getByLabelText(/^Time/)).toHaveAccessibleDescription(expect.stringContaining(HEADLINE));
   });
   it("C3. another doctor at the same time books normally", async () => {
     const user = userEvent.setup();
     renderApp();
     await bookViaForm(user, /Omar Yusuf/, /Layla Ismail/, "10:00");
-    await bookViaForm(user, /Ismail Duale/, /Amina Yusuf/, "10:00");
-    expect(screen.getByText("15 appointments")).toBeInTheDocument();
+    await bookViaForm(user, /Sahra Osman/, /Amina Yusuf/, "10:00");
+    expect(screen.getByText("30 appointments")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "New appointment" })).not.toBeInTheDocument();
   });
   it("C4. a cancelled appointment does not block a new booking in its slot", async () => {
@@ -166,16 +168,17 @@ describe("C. screen: what the person sees", () => {
     await bookViaForm(user, /Omar Yusuf/, /Layla Ismail/, "10:00");
     await user.click(screen.getByRole("button", { name: /Cancel Omar Yusuf's appointment/ }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel appointment" }));
-    await bookViaForm(user, /Ismail Duale/, /Layla Ismail/, "10:00");
-    expect(screen.getByText(/Appointment booked: Ismail Duale with Dr. Layla Ismail/)).toBeInTheDocument();
-    expect(screen.getByText("15 appointments")).toBeInTheDocument();
+    await bookViaForm(user, /Sahra Osman/, /Layla Ismail/, "10:00");
+    expect(screen.getByText(/Appointment booked: Sahra Osman with Dr. Layla Ismail/)).toBeInTheDocument();
+    expect(screen.getByText("30 appointments")).toBeInTheDocument();
   });
   it("C5. editing an appointment into another one's slot shows the explanation too", async () => {
     const user = userEvent.setup();
     renderApp();
     await bookViaForm(user, /Omar Yusuf/, /Layla Ismail/, "10:00");
-    await bookViaForm(user, /Ismail Duale/, /Layla Ismail/, "11:00");
-    await user.click(screen.getByRole("button", { name: /Edit Ismail Duale's appointment/ }));
+    await bookViaForm(user, /Sahra Osman/, /Layla Ismail/, "11:00");
+    // Sahra also has sample appointments, so pick the one booked above by its date.
+    await user.click(screen.getByRole("button", { name: /Edit Sahra Osman's appointment on Mar 12, 2030/ }));
     const f = screen.getByRole("region", { name: "Edit appointment" });
     fireEvent.change(within(f).getByLabelText(/^Time/), { target: { value: "10:00" } });
     await user.click(within(f).getByRole("button", { name: "Save changes" }));
@@ -197,7 +200,7 @@ describe("D. which error wins", () => {
       const select = within(f).getByLabelText(label) as HTMLSelectElement;
       fireEvent.change(select, { target: { value: Array.from(select.options).find((o) => option.test(o.text))!.value } });
     };
-    pick(/^Patient/, /Ismail Duale/);
+    pick(/^Patient/, /Sahra Osman/);
     pick(/^Doctor/, /Layla Ismail/);
     fireEvent.change(within(f).getByLabelText(/^Time/), { target: { value: "10:00" } });
     fireEvent.blur(within(f).getByLabelText(/^Time/));

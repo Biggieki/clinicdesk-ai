@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Clinic } from "@/lib/tenant/current-clinic";
 import { usePatients } from "../use-patients";
 import { EMPTY_PATIENT_FORM, type Patient, type PatientInput } from "../types";
-import { matchesQuery, patientToFormValues } from "../utils";
+import { isArchived, matchesQuery, patientToFormValues } from "../utils";
+import { getPatientErrorMessage } from "../validation-messages";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DetailsDialog } from "./details-dialog";
 import { NoticeBanner } from "@/components/ui/notice-banner";
@@ -16,6 +17,7 @@ type FormState = { mode: "create" } | { mode: "edit"; patientId: string } | null
 
 interface Notice {
   message: string;
+  tone: "success" | "error";
   /** Changes on every notice so identical messages still restart the timer. */
   key: number;
 }
@@ -30,12 +32,13 @@ const NOTICE_DURATION_MS = 6000;
  * Patient data itself comes from the usePatients() hook.
  */
 export function PatientsManager({ clinic }: { clinic: Clinic }) {
-  const { patients, addPatient, updatePatient, deletePatient, appointmentCountFor } = usePatients(clinic.id);
+  const { patients, addPatient, updatePatient, archivePatient, restorePatient, appointmentSummaryFor } = usePatients(clinic.id);
 
   const [query, setQuery] = useState("");
   const [formState, setFormState] = useState<FormState>(null);
   const [viewingId, setViewingId] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [archivingId, setArchivingId] = useState<string | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
   // Remember what had focus when the form opened, so closing it puts focus back.
@@ -59,21 +62,28 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
   }, [notice]);
 
   // Derived values: computed from state during render, never stored in state.
+  // Archived records are kept (with their appointment history) but hidden unless asked for.
+  const listed = useMemo(
+    () => (showArchived ? patients : patients.filter((patient) => !isArchived(patient))),
+    [patients, showArchived],
+  );
+  const archivedCount = patients.length - patients.filter((patient) => !isArchived(patient)).length;
   const results = useMemo(
-    () => patients.filter((patient) => matchesQuery(patient, query)),
-    [patients, query],
+    () => listed.filter((patient) => matchesQuery(patient, query)),
+    [listed, query],
   );
   const hasQuery = query.trim().length > 0;
   const viewing = patients.find((patient) => patient.id === viewingId) ?? null;
-  const deleting = patients.find((patient) => patient.id === deletingId) ?? null;
-  const deletingAppointmentCount = deleting ? appointmentCountFor(deleting.id) : 0;
+  const archiving = patients.find((patient) => patient.id === archivingId) ?? null;
+  const archivingSummary = archiving ? appointmentSummaryFor(archiving.id) : { total: 0, upcoming: 0 };
+  const viewingSummary = viewing ? appointmentSummaryFor(viewing.id) : undefined;
   const editing =
     formState?.mode === "edit"
       ? patients.find((patient) => patient.id === formState.patientId) ?? null
       : null;
 
-  function announce(message: string) {
-    setNotice({ message, key: Date.now() });
+  function announce(message: string, tone: Notice["tone"] = "success") {
+    setNotice({ message, tone, key: Date.now() });
   }
 
   function openForm(next: Exclude<FormState, null>) {
@@ -88,28 +98,36 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
 
   function handleSubmit(data: PatientInput) {
     if (formState?.mode === "edit") {
-      updatePatient(formState.patientId, data);
-      announce(`${data.fullName}'s details were updated.`);
+      const result = updatePatient(formState.patientId, data);
+      if (result.ok) announce(`${result.patient.fullName}'s details were updated.`);
+      else announce(getPatientErrorMessage(result.error), "error");
     } else {
-      const created = addPatient(data);
+      const { patient: created } = addPatient(data);
       setQuery(""); // make sure the new patient isn't hidden by an active search
       announce(`${created.fullName} was added as ${created.patientNumber}.`);
     }
     closeForm();
   }
 
-  function confirmDelete() {
-    if (!deleting) return;
-    const appointmentCount = appointmentCountFor(deleting.id);
-    deletePatient(deleting.id);
-    if (formState?.mode === "edit" && formState.patientId === deleting.id) closeForm();
-    announce(
-      `${deleting.fullName} (${deleting.patientNumber}) was deleted` +
-        (appointmentCount > 0
-          ? `, along with ${appointmentCount} ${appointmentCount === 1 ? "appointment" : "appointments"}.`
-          : "."),
-    );
-    setDeletingId(null);
+  function confirmArchive() {
+    if (!archiving) return;
+    const result = archivePatient(archiving.id);
+    if (formState?.mode === "edit" && formState.patientId === archiving.id) closeForm();
+    if (result.ok) {
+      announce(
+        `${archiving.fullName} (${archiving.patientNumber}) was archived. ` +
+          "Their appointment history is kept, and they can't be booked for new appointments.",
+      );
+    } else {
+      announce(getPatientErrorMessage(result.error), "error");
+    }
+    setArchivingId(null);
+  }
+
+  function handleRestore(patient: Patient) {
+    const result = restorePatient(patient.id);
+    if (result.ok) announce(`${patient.fullName} (${patient.patientNumber}) was restored.`);
+    else announce(getPatientErrorMessage(result.error), "error");
   }
 
   return (
@@ -134,7 +152,7 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
         </button>
       </section>
 
-      <NoticeBanner message={notice?.message ?? null} onDismiss={() => setNotice(null)} />
+      <NoticeBanner message={notice?.message ?? null} tone={notice?.tone} onDismiss={() => setNotice(null)} />
 
       {formState && (
         <PatientForm
@@ -154,7 +172,7 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
             <span>Total patients</span>
             <div className="stat-icon" aria-hidden="true">♙</div>
           </div>
-          <div className="stat-value">{patients.length}</div>
+          <div className="stat-value">{patients.length - archivedCount}</div>
           <div className="stat-bottom">
             <span className="patients-stat-note">Sample data · resets on reload</span>
           </div>
@@ -179,10 +197,20 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
               autoComplete="off"
             />
           </div>
+          {archivedCount > 0 && (
+            <label className="archived-toggle">
+              <input
+                type="checkbox"
+                checked={showArchived}
+                onChange={(event) => setShowArchived(event.target.checked)}
+              />{" "}
+              Show archived ({archivedCount})
+            </label>
+          )}
           <p className="result-count" aria-live="polite">
             {hasQuery
-              ? `${results.length} of ${patients.length} patients`
-              : `${patients.length} ${patients.length === 1 ? "patient" : "patients"}`}
+              ? `${results.length} of ${listed.length} patients`
+              : `${listed.length} ${listed.length === 1 ? "patient" : "patients"}`}
           </p>
         </div>
 
@@ -192,7 +220,8 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
             settings={clinic.settings}
             onView={(patient: Patient) => setViewingId(patient.id)}
             onEdit={(patient: Patient) => openForm({ mode: "edit", patientId: patient.id })}
-            onDelete={(patient: Patient) => setDeletingId(patient.id)}
+            onArchive={(patient: Patient) => setArchivingId(patient.id)}
+            onRestore={handleRestore}
           />
         ) : hasQuery ? (
           <div className="empty-state">
@@ -213,23 +242,32 @@ export function PatientsManager({ clinic }: { clinic: Clinic }) {
         )}
       </section>
 
-      <DetailsDialog patient={viewing} settings={clinic.settings} onClose={() => setViewingId(null)} />
+      <DetailsDialog
+        patient={viewing}
+        settings={clinic.settings}
+        appointmentSummary={viewingSummary}
+        onClose={() => setViewingId(null)}
+      />
 
       <ConfirmDialog
-        open={deleting !== null}
-        title="Delete this patient?"
-        confirmLabel="Delete patient"
-        onConfirm={confirmDelete}
-        onCancel={() => setDeletingId(null)}
+        open={archiving !== null}
+        title="Archive this patient?"
+        confirmLabel="Archive patient"
+        onConfirm={confirmArchive}
+        onCancel={() => setArchivingId(null)}
       >
         <p>
-          <strong>{deleting?.fullName}</strong>
-          {deleting ? ` (${deleting.patientNumber})` : ""} will be removed from the list. This cannot be undone.
+          <strong>{archiving?.fullName}</strong>
+          {archiving ? ` (${archiving.patientNumber})` : ""} will be hidden from the patient list and
+          can&rsquo;t be booked for new appointments. Nothing is deleted: the record and its{" "}
+          {archivingSummary.total} {archivingSummary.total === 1 ? "appointment" : "appointments"} are kept,
+          and you can restore the patient at any time.
         </p>
-        {deletingAppointmentCount > 0 && (
+        {archivingSummary.upcoming > 0 && (
           <p className="dialog-warning">
-            This will also delete {deletingAppointmentCount}{" "}
-            {deletingAppointmentCount === 1 ? "appointment" : "appointments"} booked for this patient.
+            {archivingSummary.upcoming} upcoming{" "}
+            {archivingSummary.upcoming === 1 ? "appointment stays" : "appointments stay"} booked. Cancel{" "}
+            {archivingSummary.upcoming === 1 ? "it" : "them"} on the Appointments page if the visit won&rsquo;t happen.
           </p>
         )}
         <p className="dialog-note">Demo data: reloading the page restores the sample patients.</p>
