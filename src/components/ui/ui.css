@@ -15,14 +15,7 @@
  * detail lists, and form fields/layout.
  */
 
-:root {
-  /* Slightly darker than --muted (#9296aa) so small text meets WCAG AA contrast. */
-  --ink-soft: #5d627c;
-  --line: #dfe1ec;
-  --focus: #5b60a1;
-  --danger-ink: #b8382e;
-  --link-teal: #0c7f6a;
-}
+/* Colours come from the theme tokens in src/app/theme.css (light + dark). */
 
 .visually-hidden {
   position: absolute;
@@ -60,28 +53,28 @@
 }
 
 .btn-secondary {
-  border: 1px solid var(--line);
-  background: #fff;
-  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
 }
 
 .btn-secondary:hover {
-  border-color: #c4c7da;
-  background: #f6f7fc;
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
 }
 
-/* Soft Coral background with Midnight ink text: ~7:1 contrast. */
+/* Soft coral background with dark ink text: ~7:1 contrast in both themes. */
 
 .btn-danger {
   border: 0;
-  background: var(--coral);
-  color: var(--ink);
+  background: var(--danger-solid);
+  color: var(--danger-solid-ink);
 }
 
 .btn-danger:hover {
-  background: #ff766b;
+  background: var(--danger-solid-hover);
   transform: translateY(-2px);
-  box-shadow: 0 10px 22px #ff8d8355;
+  box-shadow: var(--shadow-md);
 }
 
 .back-link {
@@ -109,10 +102,10 @@
   gap: 12px;
   margin-block-end: 20px;
   padding: 13px 16px;
-  border: 1px solid #b8efe0;
+  border: 1px solid var(--success-border);
   border-radius: 13px;
-  background: #e5faf3;
-  color: #0b6b59;
+  background: var(--success-bg);
+  color: var(--success-ink);
   font-size: 13px;
   font-weight: 600;
   animation: slideUp .4s both;
@@ -159,10 +152,10 @@
 .field-control {
   inline-size: 100%;
   min-block-size: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text);
   font-size: 14px;
   transition: border-color .2s, box-shadow .2s, background .2s;
 }
@@ -170,7 +163,7 @@
 .search-input {
   padding-block: 0;
   padding-inline: 40px 14px;
-  background: #f8f9fd;
+  background: var(--surface-muted);
 }
 
 .search-input:focus,
@@ -178,8 +171,8 @@
   outline: 2px solid transparent; /* stays visible in forced-colors mode */
   outline-offset: 2px;
   border-color: var(--focus);
-  background: #fff;
-  box-shadow: 0 0 0 3px #a99bff40;
+  background: var(--surface);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 .result-count {
@@ -204,8 +197,8 @@
 .data-table th,
 .data-table td {
   padding: 13px 12px;
-  border-block-start: 1px solid #f0f0f5;
-  color: var(--ink-soft);
+  border-block-start: 1px solid var(--divider);
+  color: var(--text-secondary);
   text-align: start;
   vertical-align: middle;
 }
@@ -224,7 +217,7 @@
 }
 
 .data-table tbody tr:hover {
-  background: #f8f8fd;
+  background: var(--surface-muted);
 }
 
 .data-table tbody th {
@@ -290,8 +283,8 @@
   inline-size: 54px;
   block-size: 54px;
   border-radius: 16px;
-  background: #eeeaff;
-  color: #8c7ae9;
+  background: var(--accent-soft);
+  color: var(--accent-soft-ink);
   font-size: 24px;
 }
 
@@ -315,13 +308,14 @@
   padding: 0;
   border: 0;
   border-radius: 18px;
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 30px 70px #11152b55;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+  outline: 1px solid var(--border);
 }
 
 .app-dialog::backdrop {
-  background: #11152bb0;
+  background: var(--backdrop);
   backdrop-filter: blur(3px);
 }
 
@@ -342,7 +336,7 @@
 
 .dialog-text p {
   margin: 0 0 10px;
-  color: #3b405c;
+  color: var(--text);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -369,7 +363,7 @@
   grid-template-columns: 130px minmax(0, 1fr);
   gap: 12px;
   padding-block: 11px;
-  border-block-start: 1px solid #f0f0f5;
+  border-block-start: 1px solid var(--divider);
   font-size: 13px;
 }
 
@@ -385,7 +379,7 @@
 
 .detail-row dd {
   margin: 0;
-  color: #242841;
+  color: var(--text);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -405,9 +399,9 @@
 .form-alert {
   margin-block-end: 18px;
   padding: 13px 16px;
-  border: 1px solid #ffc9c3;
+  border: 1px solid var(--danger-border);
   border-radius: 13px;
-  background: #fff0ee;
+  background: var(--danger-bg);
   color: var(--danger-ink);
   font-size: 13px;
   font-weight: 600;
@@ -431,13 +425,13 @@
 }
 
 .field-label {
-  color: #242841;
+  color: var(--text);
   font-size: 12px;
   font-weight: 700;
 }
 
 .field-required {
-  color: #c0392b;
+  color: var(--required);
 }
 
 .field-control {
@@ -446,8 +440,8 @@
 }
 
 .field-control[aria-invalid="true"] {
-  border-color: #e0675d;
-  background: #fffafa;
+  border-color: var(--danger-ink);
+  background: var(--danger-field-bg);
 }
 
 .field-hint,
@@ -515,13 +509,13 @@
       gap: 12px 16px;
       margin-block-start: 10px;
       padding: 16px;
-      border: 1px solid #eceef6;
+      border: 1px solid var(--border);
       border-radius: 14px;
-      background: #fff;
+      background: var(--surface);
   }
 
   .data-table tbody tr:hover {
-      background: #fff;
+      background: var(--surface);
   }
 
   .data-table td,
@@ -550,7 +544,7 @@
   .data-table .cell-actions {
       grid-column: 1 / -1;
       padding-block-start: 10px;
-      border-block-start: 1px solid #f0f0f5;
+      border-block-start: 1px solid var(--divider);
   }
 
   .data-table .cell-actions::before {
@@ -621,15 +615,15 @@
 /* ---------- Additions for multi-module use ---------- */
 
 .notice-banner--error {
-  border-color: #ffc9c3;
-  background: #fff0ee;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
   color: var(--danger-ink);
 }
 
 .dialog-text .dialog-warning {
   padding: 10px 12px;
   border-radius: 10px;
-  background: #fff0ee;
+  background: var(--danger-bg);
   color: var(--danger-ink);
   font-size: 13px;
   font-weight: 600;
@@ -639,26 +633,26 @@
 
 /* Status pill variants (extend the dashboard's .status pill). */
 .status.active {
-  color: #0f836a;
-  background: #e5faf3;
+  color: var(--success-ink);
+  background: var(--success-bg);
 }
 
 .status.inactive {
-  color: #5f647c;
-  background: #eef0f6;
+  color: var(--neutral-ink);
+  background: var(--neutral-bg);
 }
 
 .status.inactive i {
-  background: #a3a8bd;
+  background: var(--neutral-dot);
 }
 
 .status.on_leave {
-  color: #8a5a00;
-  background: #fff4d6;
+  color: var(--warning-ink);
+  background: var(--warning-bg);
 }
 
 .status.on_leave i {
-  background: #e0a526;
+  background: var(--warning-dot);
 }
 
 /* Two-line table cell: bold first line, small second line. */
@@ -721,10 +715,10 @@
   gap: 8px;
   min-block-size: 44px;
   padding-inline: 14px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -732,11 +726,11 @@
 
 .checkbox-option:has(input:checked) {
   border-color: var(--focus);
-  background: #f3f1ff;
+  background: var(--accent-soft);
 }
 
 .checkbox-option:has(input[aria-invalid="true"]) {
-  border-color: #e0675d;
+  border-color: var(--danger-ink);
 }
 
 .checkbox-option input {
@@ -755,10 +749,10 @@
 .form-warning {
   margin-block: 18px 0;
   padding: 12px 14px;
-  border: 1px solid #f3d58a;
+  border: 1px solid var(--warning-border);
   border-radius: 12px;
-  background: #fff8e6;
-  color: #7a4f00;
+  background: var(--warning-bg);
+  color: var(--warning-ink);
   font-size: 13px;
   font-weight: 600;
 }

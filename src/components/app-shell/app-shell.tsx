@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { getCurrentClinic } from "@/lib/tenant/current-clinic";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { NavList, SidebarNav } from "./sidebar-nav";
 
 interface AppShellProps {
@@ -65,6 +66,7 @@ export function AppShell({ section, children }: AppShellProps) {
           <div className="breadcrumb">Workspace <span>/</span> <strong>{section}</strong></div>
           <div className="top-actions">
             <span className="live-indicator"><i /> System operational</span>
+            <ThemeToggle />
             <button className="icon-button" aria-label="Notifications">♧<i /></button>
             <div className="avatar top-avatar">AD</div>
           </div>

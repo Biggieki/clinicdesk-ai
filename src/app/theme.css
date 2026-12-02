@@ -1,0 +1,187 @@
+/*
+ * ClinicDesk AI theme tokens: the ONE place where colours are defined.
+ *
+ * How it works:
+ * - Every stylesheet uses these variables (var(--surface), var(--text), ...)
+ *   instead of hard-coded colours.
+ * - Light is the default (:root). Dark overrides the same names when
+ *   <html data-theme="dark"> is set.
+ * - The attribute is set before the first paint by the small script in
+ *   src/app/layout.tsx (from localStorage), and changed at runtime by
+ *   src/components/theme/theme-toggle.tsx.
+ *
+ * To add a colour: add it to BOTH blocks below, then use var(--name).
+ */
+
+:root {
+  color-scheme: light; /* native controls (select popups, date pickers, scrollbars) */
+
+  /* Page + surfaces */
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;        /* dialogs */
+  --surface-muted: #f8fafc;         /* search box, table row hover */
+  --surface-sunken: #eef2f6;        /* progress track, neutral chips */
+  --topbar-bg: rgb(255 255 255 / .82);
+
+  /* Text */
+  --text: #172b4d;                  /* primary, dark navy */
+  --text-secondary: #5e6c84;        /* muted grey, AA on white */
+  --text-faint: #6b778c;            /* small meta text, still AA */
+
+  /* Lines */
+  --border: #e4e8ee;
+  --border-strong: #cfd6df;
+  --divider: #eef1f5;
+
+  /* Brand + actions */
+  --accent: #0e8578;                /* headline highlight, links */
+  --accent-soft: #e2f4f1;
+  --accent-soft-ink: #0b6b60;
+  --primary: #146b76;
+  --primary-hover: #0f5761;
+  --primary-ink: #ffffff;
+  --focus: #1a8a99;
+  --focus-ring: rgb(26 138 153 / .28);
+  --link: #0c7468;
+
+  /* Status colours: ink (text) + bg (pill) */
+  --success-ink: #0f7a63;
+  --success-bg: #e3f7f0;
+  --success-border: #b8eadb;
+  --success-dot: #1fbf98;
+  --warning-ink: #8a5a00;
+  --warning-bg: #fff4d6;
+  --warning-border: #f3d58a;
+  --warning-dot: #e0a526;
+  --danger-ink: #b8382e;
+  --danger-bg: #fff0ee;
+  --danger-border: #ffc9c3;
+  --danger-field-bg: #fffafa;
+  --danger-solid: #ff8d83;
+  --danger-solid-hover: #ff766b;
+  --danger-solid-ink: #172b4d;
+  --info-ink: #3654a8;
+  --info-bg: #eaf0ff;
+  --neutral-ink: #4f566f;
+  --neutral-bg: #eef0f6;
+  --neutral-dot: #a3a8bd;
+  --required: #c0392b;
+
+  /* Avatars / tones */
+  --tone-teal-ink: #0f6f78;
+  --tone-teal-bg: #e2f3f4;
+  --tone-coral-ink: #b5473e;
+  --tone-coral-bg: #fff0ee;
+  --tone-blue-ink: #3d63b8;
+  --tone-blue-bg: #edf2ff;
+  --tone-mint-ink: #0f8f76;
+  --tone-mint-bg: #ddf6ef;
+
+  /* Effects */
+  --shadow-sm: 0 1px 2px rgb(23 43 77 / .04), 0 4px 16px rgb(23 43 77 / .04);
+  --shadow-md: 0 12px 28px rgb(23 43 77 / .08);
+  --shadow-dialog: 0 30px 70px rgb(16 32 48 / .28);
+  --backdrop: rgb(12 30 38 / .55);
+  --ambient-opacity: .10;
+
+  /* Sidebar (deep teal in both themes) */
+  --sidebar-bg: #123d46;
+  --sidebar-highlight: rgb(94 234 212 / .10);
+  --sidebar-text: #ffffff;
+  --sidebar-text-muted: rgb(255 255 255 / .80);
+  --sidebar-label: rgb(255 255 255 / .58);
+  --sidebar-surface: rgb(255 255 255 / .06);
+  --sidebar-line: rgb(255 255 255 / .10);
+  --sidebar-hover-bg: rgb(255 255 255 / .07);
+  --sidebar-active-bg: #1b5560;
+  --sidebar-focus: #8ff0e2;
+  --sidebar-mint: #5eead4;
+  --sidebar-edge-shadow: 6px 0 28px rgb(18 61 70 / .14);
+  /* Glow: soft in light mode, a little stronger in dark mode */
+  --glow-color: rgb(94 234 212 / .16);
+  --glow-border: rgb(126 232 214 / .30);
+  --glow-hover: rgb(94 234 212 / .08);
+
+  /* Old names kept as aliases so nothing that uses them breaks. */
+  --background: var(--bg);
+  --ink: var(--text);
+  --ink-soft: var(--text-secondary);
+  --muted: var(--text-faint);
+  --line: var(--border);
+  --link-teal: var(--link);
+  --mint: #27d8b3;
+  --coral: var(--danger-solid);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0e1620;
+  --surface: #16212d;
+  --surface-raised: #1b2836;
+  --surface-muted: #1b2735;
+  --surface-sunken: #223142;
+  --topbar-bg: rgb(16 25 35 / .82);
+
+  --text: #e7edf4;
+  --text-secondary: #a6b3c3;
+  --text-faint: #91a0b2;
+
+  --border: #273544;
+  --border-strong: #3a4b5e;
+  --divider: #223040;
+
+  --accent: #5fd6c6;
+  --accent-soft: #143a3a;
+  --accent-soft-ink: #8ce6da;
+  --primary: #2fb3a5;
+  --primary-hover: #49c6b8;
+  --primary-ink: #08201f;
+  --focus: #6fd6e0;
+  --focus-ring: rgb(111 214 224 / .30);
+  --link: #6fd9cb;
+
+  --success-ink: #6fe0c2;
+  --success-bg: #12342e;
+  --success-border: #1f5a4d;
+  --success-dot: #3fd4ae;
+  --warning-ink: #f2c66b;
+  --warning-bg: #372c14;
+  --warning-border: #6b5321;
+  --warning-dot: #e0a526;
+  --danger-ink: #ff9a90;
+  --danger-bg: #3a1e21;
+  --danger-border: #6e3034;
+  --danger-field-bg: #2a1b20;
+  --danger-solid: #ff8d83;
+  --danger-solid-hover: #ffa49b;
+  --danger-solid-ink: #1a0e0d;
+  --info-ink: #a9bfff;
+  --info-bg: #1f2a4a;
+  --neutral-ink: #b6c0cf;
+  --neutral-bg: #263242;
+  --neutral-dot: #7d8a9c;
+  --required: #ff8a80;
+
+  --tone-teal-ink: #84d9e0;
+  --tone-teal-bg: #153a40;
+  --tone-coral-ink: #ffa89f;
+  --tone-coral-bg: #3a2326;
+  --tone-blue-ink: #a3bbff;
+  --tone-blue-bg: #1f2a4a;
+  --tone-mint-ink: #6fe0c2;
+  --tone-mint-bg: #12342e;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / .25), 0 4px 16px rgb(0 0 0 / .18);
+  --shadow-md: 0 14px 30px rgb(0 0 0 / .35);
+  --shadow-dialog: 0 30px 70px rgb(0 0 0 / .55);
+  --backdrop: rgb(4 10 16 / .70);
+  --ambient-opacity: .06;
+
+  --sidebar-highlight: rgb(94 234 212 / .14);
+  --sidebar-edge-shadow: 1px 0 0 rgb(94 234 212 / .10), 8px 0 36px rgb(46 180 168 / .10);
+  --glow-color: rgb(94 234 212 / .26);
+  --glow-border: rgb(126 232 214 / .45);
+  --glow-hover: rgb(94 234 212 / .12);
+}
