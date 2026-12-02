@@ -14,31 +14,31 @@
 }
 
 /* ---------- Status colours ---------- */
-/* Same hues as the dashboard's status pills, a shade darker so small text meets WCAG AA. */
+/* Theme tokens (src/app/theme.css), so the pills stay readable (WCAG AA) in light and dark. */
 
 .appt-scheduled {
-  color: #4b42b5;
-  background: #eeeaff;
+  color: var(--info-ink);
+  background: var(--info-bg);
 }
 
 .appt-confirmed {
-  color: #0f836a;
-  background: #e5faf3;
+  color: var(--success-ink);
+  background: var(--success-bg);
 }
 
 .appt-completed {
-  color: #4f566f;
-  background: #eef0f6;
+  color: var(--neutral-ink);
+  background: var(--neutral-bg);
 }
 
 .appt-no_show {
-  color: #8a5a00;
-  background: #fff4d6;
+  color: var(--warning-ink);
+  background: var(--warning-bg);
 }
 
 .appt-cancelled {
-  color: #b8382e;
-  background: #fff0ee;
+  color: var(--danger-ink);
+  background: var(--danger-bg);
 }
 
 /* The status control IS the pill: a native <select>, so it works with keyboard and screen readers. */

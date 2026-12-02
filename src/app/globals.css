@@ -1,12 +1,7 @@
-
-:root {
-  --background: #f5f6fb;
-  --ink: #191d35;
-  --muted: #9296aa;
-  --mint: #27d8b3;
-  --coral: #ff8d83;
-  --purple: #a99bff;
-}
+/*
+ * App shell + dashboard styles. Colours come from the theme tokens in
+ * src/app/theme.css (light by default, dark when <html data-theme="dark">).
+ */
 
 * {
   box-sizing: border-box;
@@ -14,9 +9,10 @@
 
 body {
   margin: 0;
-  background: var(--background);
-  color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  transition: background-color .25s ease, color .25s ease;
 }
 
 button, a {
@@ -34,19 +30,20 @@ button {
   overflow: hidden;
 }
 
+/* Two soft background blooms behind the content. Teal tints only. */
 .ambient {
   position: fixed;
   width: 420px;
   height: 420px;
   border-radius: 50%;
   filter: blur(100px);
-  opacity: .13;
+  opacity: var(--ambient-opacity);
   pointer-events: none;
   animation: floatGlow 12s ease-in-out infinite alternate;
 }
 
 .ambient-one {
-  background: #a99bff;
+  background: #3fb8c4;
   top: -180px;
   right: -100px;
 }
@@ -58,6 +55,8 @@ button {
   animation-delay: -5s;
 }
 
+/* ---------- Sidebar: deep teal (#123D46) with a restrained glow ---------- */
+
 .sidebar {
   width: 260px;
   flex-shrink: 0;
@@ -65,8 +64,11 @@ button {
   padding: 28px 18px;
   display: flex;
   flex-direction: column;
-  color: white;
-  background: linear-gradient(165deg, #191d39 0%, #11152b 65%, #202044 100%);
+  color: var(--sidebar-text);
+  background:
+    radial-gradient(120% 45% at 0% 0%, var(--sidebar-highlight), transparent 70%),
+    var(--sidebar-bg);
+  box-shadow: var(--sidebar-edge-shadow);
   position: relative;
   z-index: 2;
 }
@@ -84,25 +86,26 @@ button {
   border-radius: 14px;
   display: grid;
   place-items: center;
-  color: #11152b;
-  background: var(--mint);
+  color: #0b2a30;
+  background: var(--sidebar-mint);
   font-size: 23px;
   font-weight: 900;
-  box-shadow: 0 0 24px #27d8b344;
+  box-shadow: 0 0 22px var(--glow-color);
 }
 
 .brand h1 {
   font-size: 19px;
   margin: 0;
   letter-spacing: -.7px;
+  color: var(--sidebar-text);
 }
 
 .brand h1 span {
-  color: var(--mint);
+  color: var(--sidebar-mint);
 }
 
 .brand p, .nav-heading {
-  color: #777e9d;
+  color: var(--sidebar-label);
   font-size: 9px;
   letter-spacing: 1.7px;
   margin: 5px 0 0;
@@ -113,8 +116,8 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #ffffff0c;
-  border: 1px solid #ffffff12;
+  background: var(--sidebar-surface);
+  border: 1px solid var(--sidebar-line);
   border-radius: 13px;
   padding: 12px;
   margin-bottom: 32px;
@@ -126,8 +129,8 @@ button {
   display: grid;
   place-items: center;
   border-radius: 10px;
-  background: #27d8b321;
-  color: var(--mint);
+  background: rgb(94 234 212 / .14);
+  color: var(--sidebar-mint);
 }
 
 .workspace strong, .workspace small, .profile strong, .profile small {
@@ -140,13 +143,13 @@ button {
 
 .workspace small, .profile small {
   font-size: 10px;
-  color: #9298b1;
+  color: var(--sidebar-text-muted);
   margin-top: 4px;
 }
 
 .workspace-arrow {
   margin-left: auto;
-  color: #9ca2ba;
+  color: var(--sidebar-text-muted);
 }
 
 .nav-heading {
@@ -164,36 +167,58 @@ button {
   display: flex;
   align-items: center;
   gap: 13px;
+  border: 1px solid transparent;
   border-radius: 11px;
   padding: 0 13px;
   text-decoration: none;
-  color: #aeb4ca;
+  color: var(--sidebar-text-muted);
   font-size: 12px;
-  transition: .25s ease;
+  transition:
+    background-color .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    color .22s ease,
+    transform .22s ease;
 }
 
 .nav-link:hover {
-  color: white;
-  background: #ffffff10;
-  transform: translateX(3px);
+  color: var(--sidebar-text);
+  background: var(--sidebar-hover-bg);
+  box-shadow: 0 0 14px var(--glow-hover);
+  transform: translateX(2px);
 }
 
 .nav-link.active {
-  color: #152039;
-  background: linear-gradient(100deg, #27d8b3, #7cebd4);
+  color: var(--sidebar-text);
+  background: var(--sidebar-active-bg);
+  border-color: var(--glow-border);
   font-weight: 700;
-  box-shadow: 0 8px 22px #27d8b32a;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / .06),
+    0 0 18px var(--glow-color);
+}
+
+.nav-link.active .nav-icon {
+  color: var(--sidebar-mint);
+}
+
+.nav-link:focus-visible {
+  outline: 2px solid var(--sidebar-focus);
+  outline-offset: 2px;
 }
 
 .nav-icon {
   width: 20px;
   text-align: center;
   font-size: 17px;
+  color: var(--sidebar-text);
+  transition: color .22s ease;
 }
 
 .nav-count {
   margin-left: auto;
-  background: #ffffff20;
+  background: rgb(255 255 255 / .14);
+  color: var(--sidebar-text);
   border-radius: 20px;
   padding: 3px 8px;
   font-size: 10px;
@@ -205,14 +230,14 @@ button {
 
 .ai-card {
   padding: 16px;
-  border: 1px solid #a99bff30;
-  background: linear-gradient(135deg, #a99bff18, #27d8b310);
+  border: 1px solid var(--sidebar-line);
+  background: linear-gradient(135deg, rgb(94 234 212 / .12), rgb(255 255 255 / .03));
   border-radius: 15px;
   margin-bottom: 20px;
 }
 
 .ai-spark {
-  color: var(--purple);
+  color: var(--sidebar-mint);
   font-size: 23px;
   animation: sparkle 3s ease-in-out infinite;
 }
@@ -224,7 +249,7 @@ button {
 }
 
 .ai-card p {
-  color: #aeb4ca;
+  color: var(--sidebar-text-muted);
   font-size: 10px;
   line-height: 1.6;
 }
@@ -232,7 +257,7 @@ button {
 .ai-card span {
   font-size: 8px;
   letter-spacing: 1px;
-  color: var(--mint);
+  color: var(--sidebar-mint);
 }
 
 .profile {
@@ -240,13 +265,13 @@ button {
   align-items: center;
   gap: 10px;
   padding: 20px 5px 0;
-  border-top: 1px solid #ffffff16;
+  border-top: 1px solid var(--sidebar-line);
   margin-top: 15px;
 }
 
 .profile-dots {
   margin-left: auto;
-  color: #9da4bd;
+  color: var(--sidebar-text-muted);
 }
 
 .avatar {
@@ -260,9 +285,38 @@ button {
   font-weight: 700;
 }
 
-.admin-avatar, .top-avatar {
-  color: #171c36;
-  background: linear-gradient(135deg, var(--mint), #a5f3e2);
+.admin-avatar, .icon-button:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* ---------- Light/dark toggle (src/components/theme/theme-toggle.tsx) ---------- */
+
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  transition: background-color .2s ease, border-color .2s ease, color .2s ease;
+}
+
+.theme-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* The icon follows the <html> attribute, so it is right before React even loads.
+   Light mode shows the moon ("go dark"), dark mode shows the sun ("go light"). */
+.theme-toggle .theme-icon-sun { display: none; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-sun { display: block; }
+:root[data-theme="dark"] .theme-toggle .theme-icon-moon { display: none; }
+
+.top-avatar {
+  color: #0b2a30;
+  background: linear-gradient(135deg, #5eead4, #a5f3e2);
 }
 
 .main-panel {
@@ -275,8 +329,8 @@ button {
 .topbar {
   height: 76px;
   padding: 0 42px;
-  border-bottom: 1px solid #e8e9f1;
-  background: #ffffff9c;
+  border-bottom: 1px solid var(--border);
+  background: var(--topbar-bg);
   backdrop-filter: blur(18px);
   display: flex;
   align-items: center;
@@ -290,7 +344,7 @@ button {
 
 .breadcrumb span {
   margin: 0 10px;
-  color: #c4c6d2;
+  color: var(--border-strong);
 }
 
 .breadcrumb strong {
@@ -305,14 +359,14 @@ button {
 
 .live-indicator {
   font-size: 10px;
-  color: #72778d;
+  color: var(--text-secondary);
 }
 
 .live-indicator i, .patient-active i, .status i {
   display: inline-block;
   width: 7px;
   height: 7px;
-  background: var(--mint);
+  background: var(--success-dot);
   border-radius: 50%;
   margin-right: 6px;
 }
@@ -322,12 +376,12 @@ button {
 }
 
 .icon-button {
-  border: 0;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--surface);
   width: 36px;
   height: 36px;
   border-radius: 11px;
-  color: #535974;
+  color: var(--text-secondary);
   font-size: 18px;
   position: relative;
 }
@@ -366,7 +420,7 @@ button {
 .eyebrow {
   font-size: 9px;
   letter-spacing: 1.8px;
-  color: #9296aa;
+  color: var(--text-faint);
   font-weight: 800;
   margin: 0 0 10px;
 }
@@ -375,28 +429,28 @@ button {
   font-size: clamp(27px, 3vw, 37px);
   letter-spacing: -1.6px;
   margin: 0;
-  color: #191d35;
+  color: var(--text);
 }
 
 .welcome-section h2 span {
-  color: #28bfa5;
+  color: var(--accent);
 }
 
 .welcome-subtitle, .panel-subtitle {
   font-size: 12px;
-  color: #9296aa;
+  color: var(--text-faint);
   margin-top: 9px;
 }
 
 .primary-button {
   border: 0;
   border-radius: 12px;
-  background: #1b203b;
-  color: white;
+  background: var(--primary);
+  color: var(--primary-ink);
   padding: 13px 18px;
   font-size: 11px;
   font-weight: 700;
-  box-shadow: 0 8px 20px #191d3520;
+  box-shadow: var(--shadow-sm);
   transition: .25s ease;
 }
 
@@ -406,11 +460,16 @@ a.primary-button {
   text-decoration: none;
 }
 
+/* Keep page-header buttons ("+ New Appointment") on one line. */
+.welcome-section .primary-button {
+  white-space: nowrap;
+}
+
 .primary-button:hover {
-  background: #27bfa5;
-  color: #10192a;
-  transform: translateY(-3px);
-  box-shadow: 0 12px 25px #27bfa544;
+  background: var(--primary-hover);
+  color: var(--primary-ink);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 .stats-grid {
@@ -424,16 +483,16 @@ a.primary-button {
   overflow: hidden;
   padding: 21px;
   border-radius: 17px;
-  background: #fff;
-  border: 1px solid #e9eaf2;
-  box-shadow: 0 5px 20px #20234406;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
   animation: slideUp .65s both;
   transition: transform .3s, box-shadow .3s;
 }
 
 .stat-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 16px 32px #20234412;
+  box-shadow: var(--shadow-md);
 }
 
 .stat-top, .stat-bottom {
@@ -444,7 +503,7 @@ a.primary-button {
 }
 
 .stat-top > span {
-  color: #858aa0;
+  color: var(--text-secondary);
   font-size: 11px;
 }
 
@@ -457,27 +516,28 @@ a.primary-button {
   font-size: 17px;
 }
 
-.tone-mint .stat-icon { color: #12ae91; background: #dff9f2; }
-.tone-purple .stat-icon { color: #8c7ae9; background: #eeeaff; }
-.tone-coral .stat-icon { color: #e87970; background: #fff0ee; }
-.tone-blue .stat-icon { color: #668de0; background: #edf2ff; }
+.tone-mint .stat-icon { color: var(--tone-mint-ink); background: var(--tone-mint-bg); }
+/* "purple" is the original tone name; it now uses the calm blue info colour. */
+.tone-purple .stat-icon { color: var(--info-ink); background: var(--info-bg); }
+.tone-coral .stat-icon { color: var(--tone-coral-ink); background: var(--tone-coral-bg); }
+.tone-blue .stat-icon { color: var(--tone-blue-ink); background: var(--tone-blue-bg); }
 
 .stat-value {
   font-size: 30px;
   font-weight: 800;
   letter-spacing: -1px;
   margin: 16px 0 12px;
-  color: #1c203b;
+  color: var(--text);
 }
 
 .stat-change {
   font-size: 10px;
   font-weight: 700;
-  color: #15aa8b;
+  color: var(--success-ink);
 }
 
 .stat-period {
-  color: #a1a4b5;
+  color: var(--text-faint);
   font-size: 9px;
 }
 
@@ -488,7 +548,8 @@ a.primary-button {
   right: -36px;
   bottom: -48px;
   border-radius: 50%;
-  background: #27d8b310;
+  background: var(--accent-soft);
+  opacity: .6;
 }
 
 .overview-grid {
@@ -499,17 +560,17 @@ a.primary-button {
 }
 
 .panel {
-  border: 1px solid #e9eaf2;
+  border: 1px solid var(--border);
   border-radius: 17px;
   padding: 23px;
-  background: #ffffffeb;
-  box-shadow: 0 5px 20px #20234406;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   animation: slideUp .8s both;
   transition: box-shadow .3s;
 }
 
 .panel:hover {
-  box-shadow: 0 12px 28px #2023440c;
+  box-shadow: var(--shadow-md);
 }
 
 .panel-heading {
@@ -534,7 +595,7 @@ a.primary-button {
 .text-button {
   border: 0;
   background: none;
-  color: #1caf99;
+  color: var(--link);
   font-size: 10px;
   font-weight: 700;
   white-space: nowrap;
@@ -545,7 +606,7 @@ a.primary-button {
   align-items: center;
   gap: 13px;
   padding: 14px 0;
-  border-top: 1px solid #f0f0f5;
+  border-top: 1px solid var(--divider);
   animation: slideUp .6s both;
 }
 
@@ -553,13 +614,13 @@ a.primary-button {
   width: 72px;
   flex-shrink: 0;
   font-size: 10px;
-  color: #777d94;
+  color: var(--text-secondary);
   font-weight: 700;
 }
 
 .patient-avatar {
-  color: #5b60a1;
-  background: #efedff;
+  color: var(--tone-teal-ink);
+  background: var(--tone-teal-bg);
   border-radius: 12px;
 }
 
@@ -574,12 +635,12 @@ a.primary-button {
 
 .patient-info strong {
   font-size: 11px;
-  color: #242841;
+  color: var(--text);
 }
 
 .patient-info small {
   font-size: 9px;
-  color: #969aae;
+  color: var(--text-faint);
   margin-top: 5px;
 }
 
@@ -591,30 +652,30 @@ a.primary-button {
 }
 
 .status.confirmed {
-  color: #159b7e;
-  background: #e5faf3;
+  color: var(--success-ink);
+  background: var(--success-bg);
 }
 
 .status.pending {
-  color: #c28b45;
-  background: #fff5e7;
+  color: var(--warning-ink);
+  background: var(--warning-bg);
 }
 
 .status.pending i {
-  background: #efb95e;
+  background: var(--warning-dot);
 }
 
 .more-button {
   border: 0;
   background: none;
-  color: #9da1b4;
+  color: var(--text-faint);
   font-size: 19px;
 }
 
 .today-tag {
   font-size: 9px;
-  color: #9a8be9;
-  background: #f0edff;
+  color: var(--accent-soft-ink);
+  background: var(--accent-soft);
   padding: 7px 11px;
   border-radius: 20px;
 }
@@ -623,24 +684,24 @@ a.primary-button {
   font-size: 48px;
   font-weight: 800;
   letter-spacing: -3px;
-  color: #1d2240;
+  color: var(--text);
 }
 
 .activity-number span {
   font-size: 23px;
-  color: #29bfa5;
+  color: var(--accent);
 }
 
 .activity-description {
   font-size: 10px;
-  color: #9296aa;
+  color: var(--text-faint);
   margin: 3px 0 16px;
 }
 
 .progress-track {
   height: 9px;
   border-radius: 20px;
-  background: #efedf8;
+  background: var(--surface-sunken);
   overflow: hidden;
 }
 
@@ -648,7 +709,7 @@ a.primary-button {
   width: 86%;
   height: 100%;
   border-radius: 20px;
-  background: linear-gradient(90deg, #27d8b3, #a99bff);
+  background: linear-gradient(90deg, #1a8a99, #27d8b3);
   transform-origin: left;
   animation: growBar 1.5s ease both;
 }
@@ -656,14 +717,14 @@ a.primary-button {
 .progress-labels {
   display: flex;
   justify-content: space-between;
-  color: #9296aa;
+  color: var(--text-faint);
   font-size: 9px;
   margin-top: 9px;
 }
 
 .activity-divider {
   height: 1px;
-  background: #eeeef4;
+  background: var(--divider);
   margin: 22px 0 16px;
 }
 
@@ -682,15 +743,15 @@ a.primary-button {
   place-items: center;
 }
 
-.mint-symbol { color: #13aa8d; background: #e3faf3; }
-.coral-symbol { color: #df827b; background: #fff0ee; }
+.mint-symbol { color: var(--tone-mint-ink); background: var(--tone-mint-bg); }
+.coral-symbol { color: var(--tone-coral-ink); background: var(--tone-coral-bg); }
 
 .activity-stat strong, .activity-stat small {
   display: block;
 }
 
 .activity-stat strong { font-size: 10px; }
-.activity-stat small { font-size: 9px; color: #9b9fb0; margin-top: 4px; }
+.activity-stat small { font-size: 9px; color: var(--text-faint); margin-top: 4px; }
 
 .recent-panel {
   margin-top: 20px;
@@ -701,17 +762,17 @@ a.primary-button {
   align-items: center;
   gap: 13px;
   padding: 12px 0;
-  border-top: 1px solid #f0f0f5;
+  border-top: 1px solid var(--divider);
 }
 
 .patient-active {
   font-size: 9px;
-  color: #16a384;
+  color: var(--success-ink);
 }
 
 .registered-date {
   font-size: 9px;
-  color: #a0a3b3;
+  color: var(--text-faint);
   margin-left: auto;
 }
 
@@ -719,13 +780,13 @@ a.primary-button {
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  color: #a2a5b5;
+  color: var(--text-faint);
   font-size: 9px;
   padding: 27px 0 5px;
 }
 
 .footer b {
-  color: #25bfa3;
+  color: var(--accent);
 }
 
 @keyframes slideUp {
@@ -791,6 +852,13 @@ a.primary-button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* No sliding or lifting; colour and glow changes still show, instantly. */
+  .nav-link:hover,
+  .primary-button:hover,
+  .stat-card:hover {
+    transform: none;
+  }
+
   *, *::before, *::after {
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;

@@ -13,16 +13,16 @@
   font-size: 11px;
 }
 
-/* Doctors get a coral avatar, staff a blue one, patients keep their purple one. */
+/* Doctors get a coral avatar, staff a blue one, patients a teal one. */
 .doctor-avatar {
-  color: #b5473e;
-  background: #fff0ee;
+  color: var(--tone-coral-ink);
+  background: var(--tone-coral-bg);
   border-radius: 12px;
 }
 
 .staff-avatar {
-  color: #3d63b8;
-  background: #edf2ff;
+  color: var(--tone-blue-ink);
+  background: var(--tone-blue-bg);
   border-radius: 12px;
 }
 
@@ -38,11 +38,6 @@
 
 .cell-number {
   font-variant-numeric: tabular-nums;
-}
-
-/* Keep "+ Add Doctor" on one line next to the long page description. */
-.welcome-section .primary-button {
-  white-space: nowrap;
 }
 
 /* ---------- Dashboard "Care team" panels ---------- */
@@ -77,7 +72,7 @@
   justify-content: space-between;
   gap: 12px;
   padding-block: 11px;
-  border-block-start: 1px solid #f0f0f5;
+  border-block-start: 1px solid var(--divider);
   color: var(--ink-soft);
   font-size: 12px;
 }
